@@ -9,7 +9,7 @@ export function NewProjectForm({ variant = "button" }: { variant?: "button" | "c
   return (
     <>
       <button type="button" className={variant === "card" ? "project-add-card" : "button button-dark"} onClick={() => setOpen(true)}>
-        {variant === "card" ? <><span className="add-symbol">+</span><strong>Start a new story</strong><small>A blank page is full of possibility.</small></> : <><Plus size={16} /> New project</>}
+        {variant === "card" ? <><span className="add-symbol">+</span><strong>Create project</strong><small>Add a manga or manhwa project.</small></> : <><Plus size={16} /> New project</>}
       </button>
       {open && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
@@ -17,9 +17,9 @@ export function NewProjectForm({ variant = "button" }: { variant?: "button" | "c
         }}>
           <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="new-project-title">
             <button type="button" className="modal-close" aria-label="Close dialog" onClick={() => setOpen(false)}><X size={18} /></button>
-            <span className="eyebrow">A new world awaits</span>
-            <h2 id="new-project-title" className="modal-title">Start a story</h2>
-            <p className="muted-copy">Give your next big idea a home. You can change these details later.</p>
+            <span className="eyebrow">New project</span>
+            <h2 id="new-project-title" className="modal-title">Create project</h2>
+            <p className="muted-copy">Enter the project details. You can edit them later.</p>
             <form action={createProject} className="form-stack modal-form">
               <label className="field"><span>Project title</span><input name="title" placeholder="The name of your story" autoFocus required minLength={2} maxLength={80} /></label>
               <label className="field"><span>Short description <i>Optional</i></span><textarea name="description" rows={3} maxLength={500} placeholder="What is this story about?" /></label>

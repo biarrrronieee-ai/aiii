@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 function messageFrom(error: unknown) {
@@ -56,14 +57,25 @@ export async function signOut() {
 export async function resetPassword(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) redirect("/forgot-password?error=Enter%20your%20email%20address");
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!siteUrl) redirect("/forgot-password?error=Password%20reset%20is%20not%20configured%20yet");
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteUrl}/auth/callback?next=/settings`,
-  });
-  if (error) redirect("/forgot-password?error=Unable%20to%20send%20a%20reset%20email.%20Please%20try%20again.");
-  redirect("/forgot-password?message=If%20an%20account%20exists%20for%20that%20email%2C%20a%20reset%20link%20is%20on%20the%20way.");
+  try {
+    const headerStore = await headers();
+    const forwardedHost = headerStore.get("x-forwarded-host");
+    const host = forwardedHost || headerStore.get("host");
+    const forwardedProto = headerStore.get("x-forwarded-proto");
+    const proto = forwardedProto || (host?.includes("localhost") ? "http" : "https");
+    const siteUrl = host ? `${proto}://${host}` : process.env.NEXT_PUBLIC_SITE_URL;
+    if (!siteUrl) redirect("/forgot-password?error=Password%20reset%20is%20not%20configured");
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${siteUrl}/auth/callback?next=/settings`,
+    });
+    if (error) redirect("/forgot-password?error=Unable%20to%20send%20the%20password%20reset%20email");
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("NEXT_REDIRECT")) throw error;
+    redirect("/forgot-password?error=Password%20reset%20could%20not%20be%20started");
+  }
+  redirect("/forgot-password?message=Password%20reset%20email%20sent.%20Check%20your%20inbox%20and%20spam%20folder.");
 }
 
 export async function createProject(formData: FormData) {

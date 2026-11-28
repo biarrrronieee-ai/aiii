@@ -8,7 +8,13 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next === "/settings" ? "/settings?recovery=1" : "/dashboard"}`);
+    if (!error) {
+      const destination = next === "/settings" ? "/settings?recovery=1" : "/dashboard";
+      return NextResponse.redirect(`${origin}${destination}`);
+    }
+    if (next === "/settings") {
+      return NextResponse.redirect(`${origin}/forgot-password?error=The%20password%20reset%20link%20is%20invalid%20or%20has%20expired`);
+    }
   }
-  return NextResponse.redirect(`${origin}/login?error=Unable%20to%20confirm%20your%20account`);
+  return NextResponse.redirect(`${origin}/login?error=Unable%20to%20verify%20the%20link`);
 }

@@ -3,9 +3,9 @@ import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Layers3, PenLine, Sparkl
 import { SiteHeader } from "@/components/site-header";
 
 const steps = [
-  { number: "01", title: "Shape the story", text: "Build your world, outline chapters, and write scenes in a calm, focused workspace.", icon: PenLine },
-  { number: "02", title: "Bring it to life", text: "Sketch right on the page, bring in your own artwork, and keep every draft together.", icon: Layers3 },
-  { number: "03", title: "Share your world", text: "Publish when you're ready. Your readers get a beautiful, easy-to-follow experience.", icon: BookOpen },
+  { number: "01", title: "Develop the story", text: "Organize scripts, chapters, and scene details in a clear, distraction-free workspace.", icon: PenLine },
+  { number: "02", title: "Create every page", text: "Draw directly, import artwork, and move between writing and illustration without switching tools.", icon: Layers3 },
+  { number: "03", title: "Publish with control", text: "Review each chapter and share a polished reader experience when the work is ready.", icon: BookOpen },
 ];
 
 export default function HomePage() {
@@ -14,12 +14,12 @@ export default function HomePage() {
       <SiteHeader />
       <section className="hero-section">
         <div className="hero-copy">
-          <div className="hero-kicker"><span className="kicker-star">✳</span> YOUR STORY DESERVES A STUDIO</div>
-          <h1>Make stories<br />worth <em>turning pages for.</em></h1>
-          <p className="hero-description">A quiet place to write, draw, and bring your manga or manhwa to life — from the first rough idea to the final page.</p>
+          <div className="hero-kicker"><span className="kicker-star">✳</span> CREATOR WORKSPACE</div>
+          <h1>From first idea<br />to <em>finished chapter.</em></h1>
+          <p className="hero-description">Plan stories, sketch pages, and publish chapters in one focused studio built for independent manga and manhwa creators.</p>
           <div className="hero-ctas">
-            <Link href="/signup" className="button button-dark button-large">Create your first story <ArrowUpRight size={17} /></Link>
-            <Link href="#how-it-works" className="text-link">Explore the studio <ArrowDown size={15} /></Link>
+            <Link href="/signup" className="button button-dark button-large">Create account <ArrowUpRight size={17} /></Link>
+            <Link href="#how-it-works" className="text-link">View features <ArrowDown size={15} /></Link>
           </div>
           <div className="hero-proof"><div className="avatar-stack"><span>M</span><span>A</span><span>J</span></div><p>Made for independent storytellers<br /><b>and the worlds only you can imagine.</b></p></div>
         </div>
@@ -43,7 +43,7 @@ export default function HomePage() {
       </section>
       <div className="ticker" aria-label="Studio features"><div className="ticker-track"><span>WRITE WITH INTENTION</span><i>✳</i><span>DRAW YOUR OWN WORLD</span><i>✳</i><span>PUBLISH AT YOUR PACE</span><i>✳</i><span>WRITE WITH INTENTION</span><i>✳</i><span>DRAW YOUR OWN WORLD</span><i>✳</i><span>PUBLISH AT YOUR PACE</span></div></div>
       <section className="intro-section" id="features">
-        <div><span className="eyebrow">A home for your imagination</span><h2>Every great story<br />starts <em>somewhere.</em></h2></div>
+        <div><span className="eyebrow">A complete creator workspace</span><h2>Manage the full process,<br /><em>from script to release.</em></h2></div>
         <div className="intro-aside"><p>That somewhere can be here. MangaManhwa Studio brings your writing, sketches, and finished chapters under one roof — so you can spend less time organizing and more time creating.</p><Link className="text-link" href="/signup">Find your starting point <ArrowRight size={15} /></Link></div>
       </section>
       <section className="steps-section" id="how-it-works">
@@ -61,10 +61,10 @@ export default function HomePage() {
       </section>
       <section className="closing-cta">
         <div className="closing-orbit">✳</div>
-        <span className="eyebrow">The blank page is yours</span>
-        <h2>Go on. Make<br /><em>something unforgettable.</em></h2>
-        <Link href="/signup" className="button button-dark button-large">Start your free studio <ArrowUpRight size={17} /></Link>
-        <p>No complicated setup. Just you, your story, and a fresh page.</p>
+        <span className="eyebrow">Start a new project</span>
+        <h2>Create your next<br /><em>chapter today.</em></h2>
+        <Link href="/signup" className="button button-dark button-large">Create account <ArrowUpRight size={17} /></Link>
+        <p>Create projects, chapters, artwork, and published pages.</p>
       </section>
       <footer className="site-footer"><Link href="/" className="brand"><span className="brand-mark"><PenLine size={15} /></span>MangaManhwa<span className="brand-light"> Studio</span></Link><span>Made for stories still finding their shape.</span><span>© 2026 MangaManhwa Studio</span></footer>
     </main>

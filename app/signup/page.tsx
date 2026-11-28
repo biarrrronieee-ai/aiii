@@ -8,12 +8,12 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     <>
       <SiteHeader />
       <main className="auth-page">
-        <div className="auth-art signup-art"><span className="eyebrow">For the worlds in your head</span><h1>Imagine it.<br /><em>Then make it</em><br />real.</h1><p>Your characters are waiting to meet the page.</p><div className="auth-quote"><span>✳</span> Writing desk, sketchbook, publishing home — all yours.</div></div>
+        <div className="auth-art signup-art"><span className="eyebrow">Creator account</span><h1>Create projects,<br />chapters, and<br /><em>page artwork.</em></h1><p>Use one workspace for scripts, drawing, and publishing.</p></div>
         <div className="auth-card">
           <Link href="/" className="back-link">← Back to home</Link>
-          <span className="eyebrow">Your story begins</span>
-          <h2>Make room for ideas.</h2>
-          <p className="muted-copy">Create your account and start building your world.</p>
+          <span className="eyebrow">Account setup</span>
+          <h2>Create account</h2>
+          <p className="muted-copy">Set up a workspace for your manga or manhwa projects.</p>
           <AuthForm mode="signup" error={error} />
         </div>
       </main>

@@ -12,12 +12,12 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         <div className="auth-card">
           <Link href="/login" className="back-link">← Back to log in</Link>
           <span className="eyebrow">Account recovery</span>
-          <h1>Find your way back.</h1>
-          <p className="muted-copy">Enter your account email and we’ll send you a secure password reset link.</p>
+          <h1>Reset password</h1>
+          <p className="muted-copy">Enter your account email to receive a password reset link.</p>
           <form action={resetPassword} className="form-stack">
             <Notice error={error} message={message} />
             <label className="field"><span>Email address</span><input type="email" name="email" autoComplete="email" placeholder="you@example.com" required /></label>
-            <button type="submit" className="button button-dark button-wide">Send reset link <span aria-hidden>→</span></button>
+            <button type="submit" className="button button-dark button-wide">Send reset email <span aria-hidden>→</span></button>
           </form>
         </div>
       </main>

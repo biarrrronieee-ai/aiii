@@ -25,13 +25,13 @@ export async function SiteHeader() {
       <div className="header-actions">
         {user ? (
           <>
-            <Link href="/dashboard" className="button button-quiet">My studio</Link>
+            <Link href="/dashboard" className="button button-quiet">Workspace</Link>
             <form action={signOut}><button className="button button-dark" type="submit">Sign out <ArrowUpRight size={15} /></button></form>
           </>
         ) : (
           <>
-            <Link href="/login" className="button button-quiet">Log in</Link>
-            <Link href="/signup" className="button button-dark">Start creating <ArrowUpRight size={15} /></Link>
+            <Link href="/login" className="button button-quiet">Sign in</Link>
+            <Link href="/signup" className="button button-dark">Create account <ArrowUpRight size={15} /></Link>
           </>
         )}
       </div>

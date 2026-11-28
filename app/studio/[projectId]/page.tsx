@@ -37,7 +37,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
   const currentChapter = selected?.chapter ?? ordered[0];
   const page = selected ?? currentChapter?.pages[0];
   if (!currentChapter || !page) {
-    return <><SiteHeader /><main className="empty-studio"><span className="eyebrow">A quiet beginning</span><h1>This project needs a page.</h1><p>We couldn’t find an editable page for this project.</p><Link className="button button-dark" href="/dashboard">Back to projects</Link></main></>;
+    return <><SiteHeader /><main className="empty-studio"><span className="eyebrow">Project setup</span><h1>No editable pages found.</h1><p>Add a page to continue editing this project.</p><Link className="button button-dark" href="/dashboard">Back to projects</Link></main></>;
   }
   let artworkUrl: string | null = null;
   if (page.artwork_path) {

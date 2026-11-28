@@ -32,18 +32,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Link className="sidebar-link active" href="/dashboard"><Layers3 size={17} /> My projects <span className="sidebar-count">{projects?.length ?? 0}</span></Link>
           <Link className="sidebar-link" href="/settings"><Settings2 size={17} /> Account settings</Link>
           {user.app_metadata.role === "admin" && <><span className="sidebar-label sidebar-label-spaced">MANAGEMENT</span><Link className="sidebar-link" href="/admin"><Settings2 size={17} /> Admin dashboard</Link></>}
-          <div className="sidebar-note"><span>✳</span><b>Make room for wonder.</b><p>Your next idea could become someone&apos;s new favorite story.</p></div>
+          <div className="sidebar-note"><span>✳</span><b>Creator workspace</b><p>Keep scripts, pages, and artwork organized in one project.</p></div>
           <div className="sidebar-foot">MANGAMANHWA STUDIO <span>v1.0</span></div>
         </aside>
         <section className="dashboard-main">
-          <div className="dashboard-top"><div><span className="eyebrow">Your creative space</span><h1>Good to see you, {name.split(" ")[0]}<span className="greeting-dot">.</span></h1><p>Every story starts with a single page. What will yours be?</p></div><NewProjectForm /></div>
+          <div className="dashboard-top"><div><span className="eyebrow">Projects</span><h1>Welcome, {name.split(" ")[0]}<span className="greeting-dot">.</span></h1><p>Create and manage your manga and manhwa projects.</p></div><NewProjectForm /></div>
           {queryError && <Notice error={queryError} />}
           <div className="stats-row">
             <article className="stat-card"><span className="stat-icon coral"><Layers3 size={18} /></span><div><span className="stat-label">Total projects</span><strong>{projects?.length ?? 0}</strong></div><small>Your worlds</small></article>
             <article className="stat-card"><span className="stat-icon peach"><BookOpen size={18} /></span><div><span className="stat-label">Chapters</span><strong>{chapters}</strong></div><small>Pages in progress</small></article>
             <article className="stat-card"><span className="stat-icon sage"><ArrowUpRight size={18} /></span><div><span className="stat-label">Published</span><strong>{published}</strong></div><small>Out in the world</small></article>
           </div>
-          <div className="section-heading"><div><h2>Your projects</h2><p>A little progress adds up to a lot of story.</p></div><span className="project-count">{projects?.length ?? 0} PROJECT{projects?.length === 1 ? "" : "S"}</span></div>
+          <div className="section-heading"><div><h2>Your projects</h2><p>Manage scripts, chapters, artwork, and publishing status.</p></div><span className="project-count">{projects?.length ?? 0} PROJECT{projects?.length === 1 ? "" : "S"}</span></div>
           {projects?.length ? (
             <div className="project-grid">
               {projects.map((project, index) => (
@@ -55,7 +55,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <NewProjectForm variant="card" />
             </div>
           ) : (
-            <div className="empty-projects"><div className="empty-illustration"><div>✳</div><span>01</span></div><span className="eyebrow">The first page is yours</span><h3>Your next favorite story<br />hasn&apos;t been written yet.</h3><p>Start with a spark — a character, a scene, a feeling. We&apos;ll help you build from there.</p><NewProjectForm /></div>
+            <div className="empty-projects"><div className="empty-illustration"><div>✳</div><span>01</span></div><span className="eyebrow">No projects</span><h3>Create your first project</h3><p>Set a title and genre, then add chapters and pages.</p><NewProjectForm /></div>
           )}
           <div className="dashboard-footnote"><Clock3 size={14} /> Your work is private until you choose to publish it.</div>
         </section>
