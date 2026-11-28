@@ -26,7 +26,7 @@ You need a Supabase project before sign-up, saving, or publishing can work.
    ```
 
    Use the URL and key from step 2. Keep `.env.local` private; it is excluded from Git.
-4. **Create the app’s database tables and storage bucket.** In the Supabase project, open **SQL Editor → New query**. Open [`supabase/migrations/20261128000000_initial_schema.sql`](./supabase/migrations/20261128000000_initial_schema.sql) in this project, copy the entire file into the query, and click **Run**. Wait for the success message. This sets up the tables, access policies, private artwork bucket, and publishing limit. Run this migration once per Supabase project.
+4. **Create the app’s database tables and storage bucket.** In the Supabase project, open **SQL Editor → New query**. Open [`supabase/migrations/20261128000000_initial_schema.sql`](./supabase/migrations/20261128000000_initial_schema.sql) in this project, copy the entire file into the query, and click **Run**. Then run [`supabase/migrations/20261129000000_social_feed.sql`](./supabase/migrations/20261129000000_social_feed.sql) to add the public creator feed, project likes, and comments. Run these migrations once per Supabase project.
 5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `http://localhost:3000`.
    - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.

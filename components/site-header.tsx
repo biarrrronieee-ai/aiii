@@ -19,6 +19,7 @@ export async function SiteHeader() {
         <span>MangaManhwa<span className="brand-light"> Studio</span></span>
       </Link>
       <nav className="header-nav" aria-label="Main navigation">
+        <Link href="/feed">Discover</Link>
         <Link href="/#features">For creators</Link>
         <Link href="/#how-it-works">How it works</Link>
       </nav>

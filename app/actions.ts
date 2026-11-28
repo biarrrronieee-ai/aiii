@@ -54,6 +54,40 @@ export async function signOut() {
   redirect("/");
 }
 
+export async function toggleProjectLike(formData: FormData) {
+  const projectId = String(formData.get("project_id") ?? "");
+  if (!projectId) redirect("/feed");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?message=${encodeURIComponent("Sign in to like projects")}`);
+  const { data: existing } = await supabase
+    .from("project_likes")
+    .select("project_id")
+    .eq("project_id", projectId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (existing) {
+    await supabase.from("project_likes").delete().eq("project_id", projectId).eq("user_id", user.id);
+  } else {
+    const { error } = await supabase.from("project_likes").insert({ project_id: projectId, user_id: user.id });
+    if (error) redirect("/feed?error=Unable%20to%20update%20the%20like");
+  }
+  redirect("/feed");
+}
+
+export async function addProjectComment(formData: FormData) {
+  const projectId = String(formData.get("project_id") ?? "");
+  const body = String(formData.get("body") ?? "").trim();
+  if (!projectId) redirect("/feed");
+  if (body.length < 1 || body.length > 1000) redirect(`/feed?error=${encodeURIComponent("Comment must be 1-1000 characters")}`);
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?message=${encodeURIComponent("Sign in to add a comment")}`);
+  const { error } = await supabase.from("project_comments").insert({ project_id: projectId, user_id: user.id, body });
+  if (error) redirect("/feed?error=Unable%20to%20post%20the%20comment");
+  redirect("/feed");
+}
+
 export async function resetPassword(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) redirect("/forgot-password?error=Enter%20your%20email%20address");

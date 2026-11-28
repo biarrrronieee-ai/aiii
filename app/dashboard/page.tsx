@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, BookOpen, Clock3, Layers3, Settings2 } from "lucide-react";
+import { ArrowUpRight, BookOpen, Clock3, Compass, Layers3, Settings2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { initials, formatDate } from "@/lib/utils";
 import { SiteHeader } from "@/components/site-header";
@@ -30,6 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="sidebar-profile"><span className="profile-avatar">{initials(name)}</span><div><strong>{name}</strong><small>Creator account</small></div></div>
           <span className="sidebar-label">WORKSPACE</span>
           <Link className="sidebar-link active" href="/dashboard"><Layers3 size={17} /> My projects <span className="sidebar-count">{projects?.length ?? 0}</span></Link>
+          <Link className="sidebar-link" href="/feed"><Compass size={17} /> Discover</Link>
           <Link className="sidebar-link" href="/settings"><Settings2 size={17} /> Account settings</Link>
           {user.app_metadata.role === "admin" && <><span className="sidebar-label sidebar-label-spaced">MANAGEMENT</span><Link className="sidebar-link" href="/admin"><Settings2 size={17} /> Admin dashboard</Link></>}
           <div className="sidebar-note"><span>✳</span><b>Creator workspace</b><p>Keep scripts, pages, and artwork organized in one project.</p></div>
