@@ -60,14 +60,16 @@ export async function toggleProjectLike(formData: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?message=${encodeURIComponent("Sign in to like projects")}`);
-  const { data: existing } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from("project_likes")
     .select("project_id")
     .eq("project_id", projectId)
     .eq("user_id", user.id)
     .maybeSingle();
+  if (lookupError) redirect("/feed?error=Unable%20to%20update%20the%20like");
   if (existing) {
-    await supabase.from("project_likes").delete().eq("project_id", projectId).eq("user_id", user.id);
+    const { error } = await supabase.from("project_likes").delete().eq("project_id", projectId).eq("user_id", user.id);
+    if (error) redirect("/feed?error=Unable%20to%20update%20the%20like");
   } else {
     const { error } = await supabase.from("project_likes").insert({ project_id: projectId, user_id: user.id });
     if (error) redirect("/feed?error=Unable%20to%20update%20the%20like");
@@ -86,6 +88,106 @@ export async function addProjectComment(formData: FormData) {
   const { error } = await supabase.from("project_comments").insert({ project_id: projectId, user_id: user.id, body });
   if (error) redirect("/feed?error=Unable%20to%20post%20the%20comment");
   redirect("/feed");
+}
+
+export async function requestCreatorConnection(formData: FormData) {
+  const creatorId = String(formData.get("creator_id") ?? "");
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!idPattern.test(creatorId)) redirect("/feed?error=Invalid%20creator");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?message=${encodeURIComponent("Sign in to connect with creators")}`);
+  if (creatorId === user.id) redirect("/feed");
+
+  const [userLow, userHigh] = [user.id, creatorId].sort();
+  const { data: existing, error: lookupError } = await supabase
+    .from("creator_connections")
+    .select("requested_by,status")
+    .eq("user_low", userLow)
+    .eq("user_high", userHigh)
+    .maybeSingle();
+  if (lookupError) redirect("/feed?error=Unable%20to%20check%20this%20connection");
+  if (existing?.status === "pending" || existing?.status === "accepted") redirect("/feed");
+
+  if (existing?.status === "declined") {
+    if (existing.requested_by !== user.id) redirect("/feed?error=This%20creator%20declined%20the%20request");
+    const { error } = await supabase
+      .from("creator_connections")
+      .update({ status: "pending" })
+      .eq("user_low", userLow)
+      .eq("user_high", userHigh);
+    if (error) redirect("/feed?error=Unable%20to%20send%20the%20request");
+  } else {
+    const { error } = await supabase.from("creator_connections").insert({
+      user_low: userLow,
+      user_high: userHigh,
+      requested_by: user.id,
+    });
+    if (error) redirect("/feed?error=Unable%20to%20send%20the%20request");
+  }
+  redirect("/feed");
+}
+
+export async function respondToCreatorConnection(formData: FormData) {
+  const connectionLow = String(formData.get("connection_low") ?? "");
+  const connectionHigh = String(formData.get("connection_high") ?? "");
+  const response = String(formData.get("response") ?? "");
+  if (!["accepted", "declined"].includes(response)) redirect("/notifications?error=Invalid%20request");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data, error } = await supabase
+    .from("creator_connections")
+    .update({ status: response })
+    .eq("user_low", connectionLow)
+    .eq("user_high", connectionHigh)
+    .eq("status", "pending")
+    .select("user_low")
+    .maybeSingle();
+  if (error) redirect("/notifications?error=Unable%20to%20update%20the%20request");
+  if (!data) redirect("/notifications?error=This%20connection%20request%20is%20no%20longer%20available");
+  const { error: notificationError } = await supabase.from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("recipient_id", user.id)
+    .eq("event_type", "connection_request")
+    .eq("connection_low", connectionLow)
+    .eq("connection_high", connectionHigh)
+    .is("read_at", null);
+  if (notificationError) redirect("/notifications?error=Connection%20updated%2C%20but%20notifications%20could%20not%20be%20marked%20read");
+  redirect("/notifications");
+}
+
+export async function markNotificationsRead() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("recipient_id", user.id)
+    .is("read_at", null);
+  if (error) redirect("/notifications?error=Unable%20to%20update%20notifications");
+  redirect("/notifications");
+}
+
+export async function sendDirectMessage(formData: FormData) {
+  const recipientId = String(formData.get("recipient_id") ?? "");
+  const body = String(formData.get("body") ?? "").trim();
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!idPattern.test(recipientId) || body.length < 1 || body.length > 3000) {
+    redirect(`/messages/${encodeURIComponent(recipientId)}?error=${encodeURIComponent("Enter a message of 1-3000 characters")}`);
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  if (recipientId === user.id) redirect("/messages");
+  const { error } = await supabase.from("direct_messages").insert({
+    sender_id: user.id,
+    recipient_id: recipientId,
+    body,
+  });
+  if (error) redirect(`/messages/${recipientId}?error=${encodeURIComponent("Unable to send message. Confirm you are connected to this creator.")}`);
+  redirect(`/messages/${recipientId}`);
 }
 
 export async function resetPassword(formData: FormData) {

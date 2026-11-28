@@ -1,15 +1,26 @@
 import Link from "next/link";
-import { ArrowUpRight, PenTool } from "lucide-react";
+import { ArrowUpRight, Bell, Compass, MessageCircle, PenTool } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
 
 export async function SiteHeader() {
   let user = null;
+  let unreadNotifications = 0;
+  let unreadMessages = 0;
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     user = data.user;
+    if (user) {
+      const [notifications, messages] = await Promise.all([
+        supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null),
+        supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null),
+      ]);
+      if (notifications.error || messages.error) throw new Error("Unable to load your social notifications.");
+      unreadNotifications = notifications.count ?? 0;
+      unreadMessages = messages.count ?? 0;
+    }
   }
 
   return (
@@ -19,11 +30,26 @@ export async function SiteHeader() {
         <span>MangaManhwa<span className="brand-light"> Studio</span></span>
       </Link>
       <nav className="header-nav" aria-label="Main navigation">
-        <Link href="/feed">Discover</Link>
-        <Link href="/#features">For creators</Link>
-        <Link href="/#how-it-works">How it works</Link>
+        <Link href="/feed" className="header-social-link">
+          <Compass size={17} /><span>Feed</span>
+        </Link>
+        {user ? (
+          <>
+            <Link href="/notifications" className="header-social-link" aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ""}`}>
+              <span className="header-social-icon"><Bell size={17} />{unreadNotifications > 0 && <i>{unreadNotifications > 99 ? "99+" : unreadNotifications}</i>}</span><span>Notifications</span>
+            </Link>
+            <Link href="/messages" className="header-social-link" aria-label={`Messages${unreadMessages ? `, ${unreadMessages} unread` : ""}`}>
+              <span className="header-social-icon"><MessageCircle size={17} />{unreadMessages > 0 && <i>{unreadMessages > 99 ? "99+" : unreadMessages}</i>}</span><span>Messages</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link href="/#features">For creators</Link>
+            <Link href="/#how-it-works">How it works</Link>
+          </>
+        )}
       </nav>
-      <div className="header-actions">
+      <div className={`header-actions ${user ? "has-session" : ""}`}>
         {user ? (
           <>
             <Link href="/dashboard" className="button button-quiet">Workspace</Link>

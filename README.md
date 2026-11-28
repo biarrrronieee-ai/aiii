@@ -8,6 +8,8 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Private creator dashboard with projects, chapters, page scripts, dialogue, and artwork
 - Canvas drawing tools, image import, undo/redo, and artwork storage
 - Chapter publishing and a public, mobile-friendly reader
+- Public creator feed with likes and comments
+- Creator connection requests, private direct messages, and activity notifications
 - Admin overview, user search, suspend/reactivate controls, and privacy-limited activity history
 - Server actions, Supabase Row Level Security, private storage, and a database publishing rate limit
 
@@ -26,7 +28,10 @@ You need a Supabase project before sign-up, saving, or publishing can work.
    ```
 
    Use the URL and key from step 2. Keep `.env.local` private; it is excluded from Git.
-4. **Create the app’s database tables and storage bucket.** In the Supabase project, open **SQL Editor → New query**. Open [`supabase/migrations/20261128000000_initial_schema.sql`](./supabase/migrations/20261128000000_initial_schema.sql) in this project, copy the entire file into the query, and click **Run**. Then run [`supabase/migrations/20261129000000_social_feed.sql`](./supabase/migrations/20261129000000_social_feed.sql) to add the public creator feed, project likes, and comments. Run these migrations once per Supabase project.
+4. **Create the app’s database tables and storage bucket.** In the Supabase project, open **SQL Editor → New query**. Run the migrations in order:
+   - [`supabase/migrations/20261128000000_initial_schema.sql`](./supabase/migrations/20261128000000_initial_schema.sql) creates the core tables and storage bucket.
+   - [`supabase/migrations/20261129000000_social_feed.sql`](./supabase/migrations/20261129000000_social_feed.sql) adds the public creator feed, likes, and comments.
+   - [`supabase/migrations/20261129010000_creator_connections_messaging.sql`](./supabase/migrations/20261129010000_creator_connections_messaging.sql) adds creator connection requests, notifications, and private messages for accepted connections. Run each migration once per Supabase project, in this order. If the first two are already installed, run only this new migration.
 5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `http://localhost:3000`.
    - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.
@@ -38,7 +43,7 @@ You need a Supabase project before sign-up, saving, or publishing can work.
    npm run dev
    ```
 
-   Open `http://localhost:3000`, choose **Start creating**, register with an email you can access, and follow the confirmation link. Then create a project, write a scene, draw or import artwork, and save it.
+   Open `http://localhost:3000`, choose **Create account**, register with an email you can access, and follow the confirmation link. Then create a project, write a scene, draw or import artwork, and save it.
 8. **Set up the admin account (optional).** After registering and confirming the account you want to make an admin, open **SQL Editor → New query** and run the statement in [Create the first admin](#create-the-first-admin), replacing the sample email with that account’s exact email. Sign out of the app and back in so the new admin role is loaded.
 
 If sign-up or login says Supabase is not configured, check that `.env.local` is in the project root and that the URL/key are copied correctly; restart `npm run dev` after changing environment variables. If a confirmation/reset link fails, recheck step 5 and the `NEXT_PUBLIC_SITE_URL` value. The migration creates the private `artwork` bucket and Row Level Security policies. Never put a Supabase `service_role` key in a `NEXT_PUBLIC_` variable or in browser code.

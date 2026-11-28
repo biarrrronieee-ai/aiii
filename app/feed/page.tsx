@@ -4,7 +4,7 @@ import { Heart, MessageCircle, ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/notice";
-import { addProjectComment, toggleProjectLike } from "@/app/actions";
+import { addProjectComment, requestCreatorConnection, toggleProjectLike } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,23 +25,35 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const projectIds = publishedProjects.map((project) => project.id);
   const ownerIds = [...new Set(publishedProjects.map((project) => project.owner_id))];
 
-  const [{ data: creators }, { data: likes }, { data: comments }] = await Promise.all([
+  const [
+    { data: creators, error: creatorsError },
+    { data: likes, error: likesError },
+    { data: comments, error: commentsError },
+    { data: connections, error: connectionsError },
+  ] = await Promise.all([
     ownerIds.length
       ? supabase.from("creator_profiles").select("id,display_name").in("id", ownerIds)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     projectIds.length
       ? supabase.from("project_likes").select("project_id,user_id").in("project_id", projectIds)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
     projectIds.length
       ? supabase.from("project_comments").select("id,project_id,user_id,body,created_at").in("project_id", projectIds).order("created_at", { ascending: false }).limit(120)
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
+    user
+      ? supabase.from("creator_connections").select("user_low,user_high,requested_by,status")
+        .or(`user_low.eq.${user.id},user_high.eq.${user.id}`)
+      : Promise.resolve({ data: [], error: null }),
   ]);
+  if (creatorsError || likesError || commentsError || connectionsError) throw new Error("Unable to load feed interactions.");
 
   const creatorNames = new Map((creators ?? []).map((creator) => [creator.id, creator.display_name]));
   const commentUserIds = [...new Set((comments ?? []).map((comment) => comment.user_id))];
-  const { data: commentCreators } = commentUserIds.length
+  const creatorConnections = new Map((connections ?? []).map((connection) => [`${connection.user_low}:${connection.user_high}`, connection]));
+  const { data: commentCreators, error: commentCreatorsError } = commentUserIds.length
     ? await supabase.from("creator_profiles").select("id,display_name").in("id", commentUserIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (commentCreatorsError) throw new Error("Unable to load comment authors.");
   const commentNames = new Map((commentCreators ?? []).map((creator) => [creator.id, creator.display_name]));
 
   const feedItems = await Promise.all(publishedProjects.map(async (project) => {
@@ -54,7 +66,8 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       .find((page: { artwork_path: string | null }) => Boolean(page.artwork_path));
     let coverUrl: string | null = null;
     if (firstPage?.artwork_path) {
-      const { data } = await supabase.storage.from("artwork").createSignedUrl(firstPage.artwork_path, 3600);
+      const { data, error: artworkError } = await supabase.storage.from("artwork").createSignedUrl(firstPage.artwork_path, 3600);
+      if (artworkError) throw new Error("Unable to load artwork for the feed.");
       coverUrl = data?.signedUrl ?? null;
     }
     const projectLikes = (likes ?? []).filter((like) => like.project_id === project.id);
@@ -77,6 +90,8 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             <section className="feed-list" aria-label="Published work">
               {feedItems.map(({ project, coverUrl, projectLikes, projectComments, latestChapter }) => {
                 const liked = Boolean(user && projectLikes.some((like) => like.user_id === user.id));
+                const [connectionLow, connectionHigh] = user ? [user.id, project.owner_id].sort() : ["", ""];
+                const connection = creatorConnections.get(`${connectionLow}:${connectionHigh}`);
                 const projectLink = latestChapter
                   ? `/read/${project.slug}/${latestChapter.chapter_number}`
                   : `/read/${project.slug}/1`;
@@ -103,6 +118,20 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                           </button>
                         </form>
                         <span className="feed-action"><MessageCircle size={16} /> {projectComments.length}</span>
+                        {user && user.id !== project.owner_id && (
+                          connection?.status === "accepted" ? (
+                            <Link className="feed-connect-link" href={`/messages/${project.owner_id}`}>Message creator</Link>
+                          ) : connection?.status === "pending" ? (
+                            <Link className="feed-connect-link" href="/notifications">{connection.requested_by === user.id ? "Request sent" : "Respond to request"}</Link>
+                          ) : connection?.status === "declined" && connection.requested_by !== user.id ? (
+                            <span className="feed-connect-link feed-connect-disabled">Request declined</span>
+                          ) : (
+                            <form action={requestCreatorConnection} className="feed-connect-form">
+                              <input type="hidden" name="creator_id" value={project.owner_id} />
+                              <button type="submit" className="feed-connect-link">{connection?.status === "declined" ? "Request again" : "Connect"}</button>
+                            </form>
+                          )
+                        )}
                       </div>
                       {projectComments.length > 0 && (
                         <div className="feed-comments">
