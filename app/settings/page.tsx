@@ -1,0 +1,38 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { SiteHeader } from "@/components/site-header";
+import { updateAccount, updatePassword } from "@/app/actions";
+import { Notice } from "@/components/notice";
+
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string; recovery?: string }> }) {
+  const [{ error, message, recovery }, supabase] = await Promise.all([searchParams, createClient()]);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: profile } = await supabase.from("profiles").select("display_name,email,created_at").eq("id", user.id).maybeSingle();
+  return (
+    <>
+      <SiteHeader />
+      <main className="settings-page">
+        <div className="settings-heading"><span className="eyebrow">Your account</span><h1>Settings</h1><p>Keep your account up to date and your access secure.</p></div>
+        <Notice error={error} message={message} />
+        <section className="settings-card"><div className="settings-card-heading"><div><h2>Profile details</h2><p>How you appear around the studio.</p></div><span className="settings-icon">✳</span></div>
+          <form action={updateAccount} className="form-stack">
+            <label className="field"><span>Display name</span><input name="display_name" defaultValue={profile?.display_name || user.user_metadata.display_name || ""} required minLength={2} maxLength={60} /></label>
+            <label className="field"><span>Email address</span><input value={profile?.email || user.email || ""} readOnly disabled /><small>Your sign-in email is managed by your authentication provider.</small></label>
+            <button type="submit" className="button button-dark settings-submit">Save profile</button>
+          </form>
+        </section>
+        <section className="settings-card"><div className="settings-card-heading"><div><h2>Change password</h2><p>Choose a password with at least 8 characters.</p></div><span className="settings-icon">⌑</span></div>
+          {recovery && <p className="notice notice-success">You’re signed in securely. Set a new password below to finish your reset.</p>}
+          <form action={updatePassword} className="form-stack">
+            <label className="field"><span>New password</span><input type="password" name="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" /></label>
+            <button type="submit" className="button button-dark settings-submit">Update password</button>
+          </form>
+        </section>
+        <p className="settings-meta">Member since {profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "recently"}</p>
+      </main>
+    </>
+  );
+}

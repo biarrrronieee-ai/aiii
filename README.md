@@ -1,0 +1,80 @@
+# MangaManhwa Studio
+
+A creator workspace for drafting manga/manhwa projects, sketching page artwork, and sharing published chapters. Built with Next.js App Router, TypeScript, Tailwind CSS, and Supabase.
+
+## What’s included
+
+- Email/password sign-up, login, email confirmation, and password recovery
+- Private creator dashboard with projects, chapters, page scripts, dialogue, and artwork
+- Canvas drawing tools, image import, undo/redo, and artwork storage
+- Chapter publishing and a public, mobile-friendly reader
+- Admin overview, user search, suspend/reactivate controls, and privacy-limited activity history
+- Server actions, Supabase Row Level Security, private storage, and a database publishing rate limit
+
+## Supabase setup, step by step
+
+You need a Supabase project before sign-up, saving, or publishing can work.
+
+1. **Create your Supabase project.** Sign in at [supabase.com/dashboard](https://supabase.com/dashboard), select **New project**, choose an organization, enter a project name, create a strong database password, and choose a region near your users. Wait for the project to finish provisioning.
+2. **Copy the project URL and public key.** In your project, open **Project Settings → API Keys** (in some dashboard versions, use **Connect**). Copy the **Project URL** and the **publishable key** (or legacy `anon` key). The app only needs this public key; do not use or paste a `service_role` or secret key.
+3. **Add the local environment file.** In the project folder, copy `.env.example` to `.env.local`, then replace the example values:
+
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
+   NEXT_PUBLIC_SITE_URL=http://localhost:3000
+   ```
+
+   Use the URL and key from step 2. Keep `.env.local` private; it is excluded from Git.
+4. **Create the app’s database tables and storage bucket.** In the Supabase project, open **SQL Editor → New query**. Open [`supabase/migrations/20261128000000_initial_schema.sql`](./supabase/migrations/20261128000000_initial_schema.sql) in this project, copy the entire file into the query, and click **Run**. Wait for the success message. This sets up the tables, access policies, private artwork bucket, and publishing limit. Run this migration once per Supabase project.
+5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
+   - Set **Site URL** to `http://localhost:3000`.
+   - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.
+6. **Enable email sign-in.** Open **Authentication → Sign In / Providers → Email** and ensure Email is enabled. Email confirmation is supported; signup sends a confirmation link. Supabase’s default email sender is intended for limited testing and may only deliver to verified team addresses. For real users, configure your own SMTP provider under **Authentication → SMTP Settings**.
+7. **Install and run the app.** In a terminal, from this project folder:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+   Open `http://localhost:3000`, choose **Start creating**, register with an email you can access, and follow the confirmation link. Then create a project, write a scene, draw or import artwork, and save it.
+8. **Set up the admin account (optional).** After registering and confirming the account you want to make an admin, open **SQL Editor → New query** and run the statement in [Create the first admin](#create-the-first-admin), replacing the sample email with that account’s exact email. Sign out of the app and back in so the new admin role is loaded.
+
+If sign-up or login says Supabase is not configured, check that `.env.local` is in the project root and that the URL/key are copied correctly; restart `npm run dev` after changing environment variables. If a confirmation/reset link fails, recheck step 5 and the `NEXT_PUBLIC_SITE_URL` value. The migration creates the private `artwork` bucket and Row Level Security policies. Never put a Supabase `service_role` key in a `NEXT_PUBLIC_` variable or in browser code.
+
+## Create the first admin
+
+1. Sign up normally and confirm the account.
+2. In the Supabase SQL Editor, promote that account using its exact email:
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+   where email = 'admin@example.com';
+   ```
+
+3. Sign out and sign back in to refresh the role claim in the session.
+
+Admin authorization checks the server-side `app_metadata.role` claim and the database `is_admin()` function. Do not assign roles through user-editable metadata. Admins can see account details, published-content totals, and minimal activity events; private scripts and unpublished artwork are intentionally excluded.
+
+## Deploy to Vercel
+
+1. Push the project to a Git provider and import it into Vercel.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL` under Vercel project environment variables. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain, for example `https://studio.example.com`.
+3. In Supabase Authentication → URL Configuration, set the production Site URL and allow-list `https://studio.example.com/auth/callback`. Add preview deployment callback URLs as needed.
+4. Deploy. Vercel detects the Next.js app and runs the production build.
+
+## Validation
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Supabase Auth applies its configured authentication rate limits. Publishing is additionally limited in the database to 10 chapter publish actions per user per 10-minute window. Configure production email delivery and review Supabase Auth’s rate-limit settings before opening registration broadly.
+
+## Current MVP boundaries
+
+The drawing canvas supports a single raster layer per page and imports images onto that canvas; it is not a full illustration suite. Page layout templates, comments, payments, analytics, custom domains, and moderation workflows are not included. The app requires a configured Supabase project for account and creator routes.
