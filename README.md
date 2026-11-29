@@ -31,7 +31,8 @@ You need a Supabase project before sign-up, saving, or publishing can work.
 4. **Create the app’s database tables and storage bucket.** In the Supabase project, open **SQL Editor → New query**. Run the migrations in order:
    - [`supabase/migrations/20261128000000_initial_schema.sql`](./supabase/migrations/20261128000000_initial_schema.sql) creates the core tables and storage bucket.
    - [`supabase/migrations/20261129000000_social_feed.sql`](./supabase/migrations/20261129000000_social_feed.sql) adds the public creator feed, likes, and comments.
-   - [`supabase/migrations/20261129010000_creator_connections_messaging.sql`](./supabase/migrations/20261129010000_creator_connections_messaging.sql) adds creator connection requests, notifications, and private messages for accepted connections. Run each migration once per Supabase project, in this order. If the first two are already installed, run only this new migration.
+   - [`supabase/migrations/20261129010000_creator_connections_messaging.sql`](./supabase/migrations/20261129010000_creator_connections_messaging.sql) adds creator connection requests, notifications, and private messages for accepted connections.
+   - [`supabase/migrations/20261129020000_fix_connection_rls.sql`](./supabase/migrations/20261129020000_fix_connection_rls.sql) fixes connection-request and message inserts that were blocked by private profile row-level security. Run migrations once in this order; if earlier migrations are already installed, run only the remaining migrations.
 5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `http://localhost:3000`.
    - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.
