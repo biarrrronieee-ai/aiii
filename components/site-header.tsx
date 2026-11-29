@@ -4,24 +4,35 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
+import type { User } from "@supabase/supabase-js";
 
-export async function SiteHeader() {
-  let user = null;
+export async function SiteHeader({
+  currentUser,
+  showUnreadCounts = true,
+  showSupportLink = true,
+}: {
+  currentUser?: User | null;
+  showUnreadCounts?: boolean;
+  showSupportLink?: boolean;
+} = {}) {
+  let user = currentUser ?? null;
   let unreadNotifications = 0;
   let unreadMessages = 0;
-  if (isSupabaseConfigured()) {
-    const supabase = await createClient();
+  let supabase: Awaited<ReturnType<typeof createClient>> | undefined;
+  if (currentUser === undefined && isSupabaseConfigured()) {
+    supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     user = data.user;
-    if (user) {
-      const [notifications, messages] = await Promise.all([
-        supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null),
-        supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null),
-      ]);
-      if (notifications.error || messages.error) throw new Error("Unable to load your social notifications.");
-      unreadNotifications = notifications.count ?? 0;
-      unreadMessages = messages.count ?? 0;
-    }
+  }
+  if (user && showUnreadCounts) {
+    supabase ??= await createClient();
+    const [notifications, messages] = await Promise.all([
+      supabase.from("notifications").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null),
+      supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id).is("read_at", null),
+    ]);
+    if (notifications.error || messages.error) throw new Error("Unable to load your social notifications.");
+    unreadNotifications = notifications.count ?? 0;
+    unreadMessages = messages.count ?? 0;
   }
 
   return (
@@ -68,9 +79,9 @@ export async function SiteHeader() {
         )}
       </div>
     </header>
-    <Link href="/support" className="support-fab" aria-label="Contact customer support">
+    {showSupportLink && <Link href="/support" className="support-fab" aria-label="Contact customer support">
       <LifeBuoy size={17} /><span>Support</span>
-    </Link>
+    </Link>}
     </>
   );
 }

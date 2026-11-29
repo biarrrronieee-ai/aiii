@@ -170,24 +170,23 @@ export async function markNotificationsRead() {
   redirect("/notifications");
 }
 
-export async function sendDirectMessage(formData: FormData) {
-  const recipientId = String(formData.get("recipient_id") ?? "");
-  const body = String(formData.get("body") ?? "").trim();
+export async function sendDirectMessage(recipientId: string, rawBody: string) {
+  const body = rawBody.trim();
   const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!idPattern.test(recipientId) || body.length < 1 || body.length > 3000) {
-    redirect(`/messages/${encodeURIComponent(recipientId)}?error=${encodeURIComponent("Enter a message of 1-3000 characters")}`);
+    return { error: "Enter a message of 1-3000 characters." };
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  if (recipientId === user.id) redirect("/messages");
-  const { error } = await supabase.from("direct_messages").insert({
+  if (!user) return { error: "Please sign in again to send a message." };
+  if (recipientId === user.id) return { error: "You cannot message yourself." };
+  const { data: message, error } = await supabase.from("direct_messages").insert({
     sender_id: user.id,
     recipient_id: recipientId,
     body,
-  });
-  if (error) redirect(`/messages/${recipientId}?error=${encodeURIComponent("Unable to send message. Confirm you are connected to this creator.")}`);
-  redirect(`/messages/${recipientId}`);
+  }).select("id,sender_id,recipient_id,body,created_at,read_at").single();
+  if (error) return { error: "Unable to send message. Confirm you are connected to this creator." };
+  return { message };
 }
 
 export async function resetPassword(formData: FormData) {

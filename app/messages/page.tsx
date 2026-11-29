@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
@@ -43,22 +43,25 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader currentUser={user} showUnreadCounts={false} />
       <main className="social-page">
         <header className="social-page-heading"><div><span className="eyebrow">Private conversations</span><h1>Messages</h1><p>Message creators after they accept your connection request.</p></div></header>
         {error && <Notice error={error} />}
         {conversations.length ? (
           <section className="conversation-list" aria-label="Conversations">
             {conversations.map((conversation) => (
-              <Link className="conversation-row" href={`/messages/${conversation.creatorId}`} key={conversation.creatorId}>
+              <Link className={`conversation-row ${conversation.unread ? "conversation-unread" : ""}`} href={`/messages/${conversation.creatorId}`} key={conversation.creatorId}>
                 <span className="conversation-avatar">{conversation.name.slice(0, 1).toUpperCase()}</span>
                 <span className="conversation-copy">
-                  <strong>{conversation.name}</strong>
+                  <span className="conversation-name-row">
+                    <strong>{conversation.name}</strong>
+                    {conversation.unread > 0 && <span className="conversation-unread-count" role="status">{conversation.unread > 99 ? "99+" : conversation.unread} unread</span>}
+                  </span>
                   <small>{conversation.latest?.body ?? "You are connected. Start a conversation."}</small>
                 </span>
                 <span className="conversation-meta">
                   {conversation.latest && <time dateTime={conversation.latest.created_at}>{new Date(conversation.latest.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>}
-                  {conversation.unread > 0 && <i>{conversation.unread}</i>}
+                  <ArrowUpRight size={15} aria-hidden="true" />
                 </span>
               </Link>
             ))}

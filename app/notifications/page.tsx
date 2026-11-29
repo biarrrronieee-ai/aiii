@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bell, Heart, MessageCircle, UserRoundPlus } from "lucide-react";
+import { ArrowUpRight, Bell, Heart, MessageCircle, UserRoundPlus } from "lucide-react";
 import { markNotificationsRead, respondToCreatorConnection } from "@/app/actions";
 import { Notice } from "@/components/notice";
 import { SiteHeader } from "@/components/site-header";
@@ -53,7 +53,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader currentUser={user} showUnreadCounts={false} />
       <main className="social-page">
         <header className="social-page-heading">
           <div><span className="eyebrow">Updates</span><h1>Notifications</h1><p>Likes, comments, creator connections, and messages.</p></div>
@@ -81,7 +81,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                 <article className={`notification-card ${item.read_at ? "" : "unread"}`} key={item.id}>
                   <span className={`notification-icon notification-${item.event_type}`}><Icon size={17} /></span>
                   <div className="notification-content">
-                    <p><strong>{actorName}</strong> {details.label}{project ? <>: <b>{project.title}</b></> : null}</p>
+                    <div className="notification-message-row">
+                      <p><strong>{actorName}</strong> {details.label}{project ? <>: <b>{project.title}</b></> : null}</p>
+                      {!item.read_at && <span className="notification-new">NEW</span>}
+                    </div>
                     <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
                     {pendingForMe && request && (
                       <div className="connection-response">
@@ -99,12 +102,14 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                         </form>
                       </div>
                     )}
-                    {item.event_type !== "connection_request" && <Link className="notification-link" href={href}>Open <span aria-hidden>→</span></Link>}
+                    {item.event_type !== "connection_request" && <Link className="notification-link" href={href}>
+                      {item.event_type === "direct_message" ? "Reply to message" : item.event_type === "connection_accepted" ? "Open conversation" : "View story"}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>}
                     {item.event_type === "connection_request" && !pendingForMe && <span className="notification-status">
                       {request?.status === "accepted" ? "Connected" : request?.status === "declined" ? "Declined" : request?.requested_by === user.id ? "Request sent" : "Pending"}
                     </span>}
                   </div>
-                  {!item.read_at && <span className="notification-unread-dot" aria-label="Unread" />}
                 </article>
               );
             })}
