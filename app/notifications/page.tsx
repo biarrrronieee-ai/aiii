@@ -5,6 +5,7 @@ import { markNotificationsRead, respondToCreatorConnection } from "@/app/actions
 import { Notice } from "@/components/notice";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <main className="social-page">
         <header className="social-page-heading">
           <div><span className="eyebrow">Updates</span><h1>Notifications</h1><p>Likes, comments, creator connections, and messages.</p></div>
-          {unreadCount > 0 && <form action={markNotificationsRead}><button className="button button-quiet" type="submit">Mark all as read</button></form>}
+          {unreadCount > 0 && <form action={markNotificationsRead}><PendingSubmitButton className="button button-quiet" pendingLabel="Marking read…">Mark all as read</PendingSubmitButton></form>}
         </header>
         {error && <Notice error={error} />}
         {notifications?.length ? (
@@ -88,13 +89,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                           <input type="hidden" name="connection_low" value={request.user_low} />
                           <input type="hidden" name="connection_high" value={request.user_high} />
                           <input type="hidden" name="response" value="accepted" />
-                          <button className="button button-dark button-small" type="submit">Accept</button>
+                          <PendingSubmitButton className="button button-dark button-small" pendingLabel="Accepting…">Accept</PendingSubmitButton>
                         </form>
                         <form action={respondToCreatorConnection}>
                           <input type="hidden" name="connection_low" value={request.user_low} />
                           <input type="hidden" name="connection_high" value={request.user_high} />
                           <input type="hidden" name="response" value="declined" />
-                          <button className="button button-quiet button-small" type="submit">Decline</button>
+                          <PendingSubmitButton className="button button-quiet button-small" pendingLabel="Declining…">Decline</PendingSubmitButton>
                         </form>
                       </div>
                     )}

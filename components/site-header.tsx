@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell, Compass, MessageCircle, PenTool, Search } from "lucide-react";
+import { ArrowUpRight, Bell, Compass, LifeBuoy, MessageCircle, PenTool, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export async function SiteHeader() {
   let user = null;
@@ -24,6 +25,7 @@ export async function SiteHeader() {
   }
 
   return (
+    <>
     <header className="site-header">
       <Link href="/" className="brand" aria-label="MangaManhwa Studio home">
         <span className="brand-mark"><PenTool size={17} strokeWidth={2.2} /></span>
@@ -56,7 +58,7 @@ export async function SiteHeader() {
         {user ? (
           <>
             <Link href="/dashboard" className="button button-quiet">Workspace</Link>
-            <form action={signOut}><button className="button button-dark" type="submit">Sign out <ArrowUpRight size={15} /></button></form>
+            <form action={signOut}><PendingSubmitButton className="button button-dark" pendingLabel="Signing out…">Sign out <ArrowUpRight size={15} /></PendingSubmitButton></form>
           </>
         ) : (
           <>
@@ -66,5 +68,9 @@ export async function SiteHeader() {
         )}
       </div>
     </header>
+    <Link href="/support" className="support-fab" aria-label="Contact customer support">
+      <LifeBuoy size={17} /><span>Support</span>
+    </Link>
+    </>
   );
 }

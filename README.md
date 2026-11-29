@@ -12,6 +12,8 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Reader bookmarks, automatic reading progress, creator profiles, and creator/story search
 - Private chapter previews, community reporting/blocking, and community guidelines
 - Creator connection requests, private direct messages, and activity notifications
+- In-app customer support requests with admin replies and email contact fallback
+- Immediate pending feedback on submissions and route changes
 - Admin overview, user search, suspend/reactivate controls, and privacy-limited activity history
 - Server actions, Supabase Row Level Security, private storage, and a database publishing rate limit
 
@@ -36,6 +38,7 @@ You need a Supabase project before sign-up, saving, or publishing can work.
    - [`supabase/migrations/20261129010000_creator_connections_messaging.sql`](./supabase/migrations/20261129010000_creator_connections_messaging.sql) adds creator connection requests, notifications, and private messages for accepted connections.
    - [`supabase/migrations/20261129020000_fix_connection_rls.sql`](./supabase/migrations/20261129020000_fix_connection_rls.sql) fixes connection-request and message inserts that were blocked by private profile row-level security. Run migrations once in this order; if earlier migrations are already installed, run only the remaining migrations.
    - [`supabase/migrations/20261129030000_reader_creator_features.sql`](./supabase/migrations/20261129030000_reader_creator_features.sql) adds creator profiles, bookmarks, reading progress, block/report controls, and moderation access. Run it after the earlier migrations. Automatic scheduled publishing is not enabled yet.
+   - [`supabase/migrations/20261129040000_customer_support.sql`](./supabase/migrations/20261129040000_customer_support.sql) adds private support requests and row-level security for members and admins.
 5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `http://localhost:3000`.
    - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.
@@ -65,7 +68,11 @@ If sign-up or login says Supabase is not configured, check that `.env.local` is 
 
 3. Sign out and sign back in to refresh the role claim in the session.
 
-Admin authorization checks the server-side `app_metadata.role` claim and the database `is_admin()` function. Do not assign roles through user-editable metadata. Admins can see account details, published-content totals, and minimal activity events; private scripts and unpublished artwork are intentionally excluded.
+Admin authorization checks the server-side `app_metadata.role` claim and the database `is_admin()` function. Do not assign roles through user-editable metadata. Admins can see account details, published-content totals, minimal activity events, and support requests members submit for help; private scripts and unpublished artwork are intentionally excluded.
+
+## Customer support
+
+Signed-in members can submit a private request at `/support` and view the admin team's reply there. Admins review and reply to open requests from the Admin dashboard. Visitors can contact customer service at [biarrrronieee@gmail.com](mailto:biarrrronieee@gmail.com). Replies are shown in the app; the system does not send reply emails.
 
 ## Deploy to Vercel
 

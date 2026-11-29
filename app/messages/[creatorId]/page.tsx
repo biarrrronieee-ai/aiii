@@ -5,6 +5,7 @@ import { sendDirectMessage } from "@/app/actions";
 import { Notice } from "@/components/notice";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ export default async function ConversationPage({
         <form action={sendDirectMessage} className="message-compose">
           <input type="hidden" name="recipient_id" value={creatorId} />
           <textarea name="body" maxLength={3000} placeholder={`Message ${creator.display_name}`} aria-label="Message" required />
-          <button type="submit" className="button button-dark" aria-label="Send message"><Send size={16} /> Send</button>
+          <PendingSubmitButton className="button button-dark" aria-label="Send message" pendingLabel="Sending…"><Send size={16} /> Send</PendingSubmitButton>
         </form>
       </main>
     </>

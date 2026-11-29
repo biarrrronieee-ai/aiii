@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signIn, signUp } from "@/app/actions";
 import { Notice } from "@/components/notice";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export function AuthForm({ mode, error, message }: { mode: "login" | "signup"; error?: string; message?: string }) {
   const isSignup = mode === "signup";
@@ -22,7 +23,7 @@ export function AuthForm({ mode, error, message }: { mode: "login" | "signup"; e
         <input type="password" name="password" autoComplete={isSignup ? "new-password" : "current-password"} placeholder={isSignup ? "At least 8 characters" : "Your password"} minLength={isSignup ? 8 : undefined} required />
       </label>
       {!isSignup && <Link href="/forgot-password" className="forgot-link">Forgot your password?</Link>}
-      <button className="button button-dark button-wide" type="submit">{isSignup ? "Create account" : "Sign in"} <span aria-hidden>→</span></button>
+      <PendingSubmitButton className="button button-dark button-wide" pendingLabel={isSignup ? "Creating account…" : "Signing in…"}>{isSignup ? "Create account" : "Sign in"} <span aria-hidden>→</span></PendingSubmitButton>
       {isSignup ? (
         <p className="form-footnote">By joining, you agree to create and share only content you have the rights to publish.</p>
       ) : (

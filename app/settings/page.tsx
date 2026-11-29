@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { updateCreatorProfile, updatePassword } from "@/app/actions";
 import { Notice } from "@/components/notice";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <label className="field"><span>Short bio</span><textarea name="bio" defaultValue={creatorProfile?.bio ?? ""} rows={4} maxLength={500} placeholder="Tell readers what you create." /></label>
             <label className="field"><span>Avatar image URL <i>Optional, HTTPS only</i></span><input type="url" name="avatar_url" defaultValue={creatorProfile?.avatar_url ?? ""} placeholder="https://example.com/avatar.png" /></label>
             <label className="field"><span>Email address</span><input value={profile?.email || user.email || ""} readOnly disabled /><small>Your sign-in email is managed by your authentication provider.</small></label>
-            <button type="submit" className="button button-dark settings-submit">Save profile</button>
+            <PendingSubmitButton className="button button-dark settings-submit" pendingLabel="Saving profile…">Save profile</PendingSubmitButton>
           </form>
           <Link className="settings-profile-link" href={`/creators/${user.id}`}>View public profile</Link>
         </section>
@@ -35,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {recovery && <p className="notice notice-success">You’re signed in securely. Set a new password below to finish your reset.</p>}
           <form action={updatePassword} className="form-stack">
             <label className="field"><span>New password</span><input type="password" name="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" /></label>
-            <button type="submit" className="button button-dark settings-submit">Update password</button>
+            <PendingSubmitButton className="button button-dark settings-submit" pendingLabel="Updating password…">Update password</PendingSubmitButton>
           </form>
         </section>
         <p className="settings-meta">Member since {profile?.created_at ? new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "recently"}</p>

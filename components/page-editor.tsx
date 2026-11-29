@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
-import { Brush, Eraser, ImagePlus, Redo2, Save, Undo2 } from "lucide-react";
+import { Brush, Eraser, ImagePlus, LoaderCircle, Redo2, Save, Undo2 } from "lucide-react";
 import { saveArtworkPath, savePageText } from "@/app/actions";
 import { createClient } from "@/lib/supabase/browser";
 
@@ -29,6 +29,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
   const [dialogue, setDialogue] = useState(initialDialogue);
   const [textStatus, setTextStatus] = useState("All changes saved");
   const [artStatus, setArtStatus] = useState("Canvas ready");
+  const [artBusy, setArtBusy] = useState(false);
 
   const saveSnapshot = useCallback(() => {
     const canvas = canvasRef.current;
@@ -142,14 +143,15 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
 
   const saveArtwork = async () => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || artBusy) return;
+    setArtBusy(true);
     setArtStatus("Saving artwork…");
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!blob) {
-      setArtStatus("Could not export canvas");
-      return;
-    }
     try {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) {
+        setArtStatus("Could not export canvas");
+        return;
+      }
       const supabase = createClient();
       const path = `${userId}/${projectId}/${pageId}.png`;
       const { error } = await supabase.storage.from("artwork").upload(path, blob, { upsert: true, contentType: "image/png" });
@@ -159,6 +161,8 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
       setArtStatus("Artwork saved");
     } catch (error) {
       setArtStatus(error instanceof Error ? error.message : "Unable to save artwork");
+    } finally {
+      setArtBusy(false);
     }
   };
 
@@ -206,7 +210,9 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
               <ImagePlus size={17} /><input type="file" accept="image/*" onChange={addImage} aria-label="Import image" />
             </label>
             <span className="save-label">{artStatus}</span>
-            <button type="button" className="button button-dark button-small" onClick={saveArtwork}><Save size={14} /> Save art</button>
+            <button type="button" className="button button-dark button-small" onClick={saveArtwork} disabled={artBusy} aria-busy={artBusy}>
+              {artBusy ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />} {artBusy ? "Saving…" : "Save art"}
+            </button>
           </div>
         </div>
         <div className="canvas-stage">

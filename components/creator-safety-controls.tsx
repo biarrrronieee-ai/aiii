@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { LoaderCircle } from "lucide-react";
 import { blockCreator, submitContentReport } from "@/app/actions";
 
 type Props = {
@@ -53,8 +54,9 @@ export function CreatorSafetyControls({ creatorId, targetType, targetId, initial
 
   return (
     <div className="safety-controls">
-      <button type="button" className="button button-quiet button-small" disabled={pending} onClick={toggleBlock}>
-        {blocked ? "Unblock creator" : "Block creator"}
+      <button type="button" className="button button-quiet button-small" disabled={pending} aria-busy={pending} onClick={toggleBlock}>
+        {pending && <LoaderCircle className="spin" size={14} />}
+        {pending ? "Updating…" : blocked ? "Unblock creator" : "Block creator"}
       </button>
       <details className="report-menu">
         <summary>Report</summary>
@@ -73,7 +75,7 @@ export function CreatorSafetyControls({ creatorId, targetType, targetId, initial
             <span>Details (optional)</span>
             <textarea maxLength={1000} value={details} onChange={(event) => setDetails(event.target.value)} />
           </label>
-          <button type="submit" className="button button-dark button-small" disabled={pending}>Send report</button>
+          <button type="submit" className="button button-dark button-small" disabled={pending} aria-busy={pending}>{pending && <LoaderCircle className="spin" size={14} />}{pending ? "Sending…" : "Send report"}</button>
         </form>
       </details>
       {(error || message) && <span className={error ? "inline-error" : "safety-message"} role={error ? "alert" : "status"}>{error || message}</span>}

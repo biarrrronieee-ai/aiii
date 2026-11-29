@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/notice";
 import { addProjectComment, requestCreatorConnection, toggleProjectLike } from "@/app/actions";
 import { CreatorSafetyControls } from "@/components/creator-safety-controls";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export const dynamic = "force-dynamic";
 
@@ -134,9 +135,9 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                       <div className="feed-actions">
                         <form action={toggleProjectLike}>
                           <input type="hidden" name="project_id" value={project.id} />
-                          <button className={`feed-action ${liked ? "active" : ""}`} type="submit" aria-label={liked ? "Unlike project" : "Like project"}>
+                          <PendingSubmitButton className={`feed-action ${liked ? "active" : ""}`} aria-label={liked ? "Unlike project" : "Like project"} pendingLabel="Updating…">
                             <Heart size={16} fill={liked ? "currentColor" : "none"} /> {projectLikes.length}
-                          </button>
+                          </PendingSubmitButton>
                         </form>
                         <span className="feed-action"><MessageCircle size={16} /> {projectComments.length}</span>
                         {user && user.id !== project.owner_id && (
@@ -149,7 +150,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                           ) : (
                             <form action={requestCreatorConnection} className="feed-connect-form">
                               <input type="hidden" name="creator_id" value={project.owner_id} />
-                              <button type="submit" className="feed-connect-link">{connection?.status === "declined" ? "Request again" : "Connect"}</button>
+                              <PendingSubmitButton className="feed-connect-link" pendingLabel="Sending…">{connection?.status === "declined" ? "Request again" : "Connect"}</PendingSubmitButton>
                             </form>
                           )
                         )}
@@ -169,7 +170,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                         <form action={addProjectComment} className="feed-comment-form">
                           <input type="hidden" name="project_id" value={project.id} />
                           <input name="body" maxLength={1000} placeholder="Add a comment" aria-label={`Comment on ${project.title}`} required />
-                          <button type="submit">Post</button>
+                          <PendingSubmitButton pendingLabel="Posting…">Post</PendingSubmitButton>
                         </form>
                       ) : (
                         <Link className="feed-sign-in" href="/login">Sign in to comment</Link>

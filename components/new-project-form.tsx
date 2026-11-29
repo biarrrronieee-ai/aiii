@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createProject } from "@/app/actions";
 import { Plus, X } from "lucide-react";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export function NewProjectForm({ variant = "button" }: { variant?: "button" | "card" }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +29,7 @@ export function NewProjectForm({ variant = "button" }: { variant?: "button" | "c
                   {["Fantasy", "Romance", "Action", "Drama", "Sci-fi", "Slice of life", "Mystery", "Other"].map((genre) => <option key={genre}>{genre}</option>)}
                 </select>
               </label>
-              <button className="button button-dark button-wide" type="submit">Create project <span aria-hidden>→</span></button>
+              <PendingSubmitButton className="button button-dark button-wide" pendingLabel="Creating project…">Create project <span aria-hidden>→</span></PendingSubmitButton>
             </form>
           </section>
         </div>

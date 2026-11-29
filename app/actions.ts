@@ -501,3 +501,45 @@ export async function reviewContentReport(reportId: string) {
   if (!data) return { error: "This report has already been resolved." };
   return { ok: true };
 }
+
+export async function createSupportRequest(formData: FormData) {
+  const category = String(formData.get("category") ?? "");
+  const subject = String(formData.get("subject") ?? "").trim();
+  const message = String(formData.get("message") ?? "").trim();
+  const validCategories = ["Account access", "Creator tools", "Publishing", "Reader experience", "Safety or reporting", "Other"];
+  if (!validCategories.includes(category) || subject.length < 3 || subject.length > 120 || message.length < 10 || message.length > 5000) {
+    redirect("/support?error=Check%20the%20category%2C%20subject%2C%20and%20message%20length");
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login?message=Sign%20in%20to%20send%20a%20support%20request");
+  const { error } = await supabase.from("support_requests").insert({
+    user_id: user.id,
+    category,
+    subject,
+    message,
+  });
+  if (error) redirect("/support?error=Unable%20to%20send%20your%20request.%20Please%20try%20again.");
+  redirect("/support?sent=1");
+}
+
+export async function replyToSupportRequest(formData: FormData) {
+  const requestId = String(formData.get("request_id") ?? "");
+  const reply = String(formData.get("reply") ?? "").trim();
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!idPattern.test(requestId) || reply.length < 2 || reply.length > 5000) {
+    redirect("/admin?supportError=Check%20the%20request%20and%20reply");
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || user.app_metadata.role !== "admin") redirect("/dashboard");
+  const { data, error } = await supabase.from("support_requests")
+    .update({ reply, status: "answered", answered_at: new Date().toISOString() })
+    .eq("id", requestId)
+    .eq("status", "open")
+    .select("id")
+    .maybeSingle();
+  if (error) redirect("/admin?supportError=Unable%20to%20send%20the%20reply");
+  if (!data) redirect("/admin?supportError=This%20request%20has%20already%20been%20answered");
+  redirect("/admin?support=answered");
+}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { resetPassword } from "@/app/actions";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/notice";
+import { PendingSubmitButton } from "@/components/pending-submit-button";
 
 export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ error?: string; message?: string }> }) {
   const { error, message } = await searchParams;
@@ -17,7 +18,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
           <form action={resetPassword} className="form-stack">
             <Notice error={error} message={message} />
             <label className="field"><span>Email address</span><input type="email" name="email" autoComplete="email" placeholder="you@example.com" required /></label>
-            <button type="submit" className="button button-dark button-wide">Send reset email <span aria-hidden>→</span></button>
+            <PendingSubmitButton className="button button-dark button-wide" pendingLabel="Sending email…">Send reset email <span aria-hidden>→</span></PendingSubmitButton>
           </form>
         </div>
       </main>
