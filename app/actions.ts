@@ -358,3 +358,146 @@ export async function adminSetSuspended(userId: string, suspended: boolean) {
   if (error) return { error: "Unable to update account status." };
   return { ok: true };
 }
+
+export async function updateCreatorProfile(formData: FormData) {
+  const displayName = String(formData.get("display_name") ?? "").trim();
+  const bio = String(formData.get("bio") ?? "").trim();
+  const avatarValue = String(formData.get("avatar_url") ?? "").trim();
+  if (displayName.length < 2 || displayName.length > 60 || bio.length > 500) {
+    redirect("/settings?error=Check%20your%20name%20and%20bio%20length");
+  }
+  let avatarUrl: string | null = null;
+  if (avatarValue) {
+    try {
+      const parsed = new URL(avatarValue);
+      if (parsed.protocol !== "https:") throw new Error("Invalid URL");
+      avatarUrl = parsed.toString();
+    } catch {
+      redirect("/settings?error=Avatar%20URL%20must%20use%20HTTPS");
+    }
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await supabase.rpc("update_creator_profile", {
+    new_display_name: displayName,
+    new_bio: bio,
+    new_avatar_url: avatarUrl,
+  });
+  if (error) redirect("/settings?error=Unable%20to%20update%20your%20public%20profile");
+  redirect("/settings?message=Public%20profile%20updated");
+}
+
+export async function setProjectBookmark(projectId: string, saved: boolean) {
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!idPattern.test(projectId)) return { error: "Invalid project." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to save this series." };
+  if (saved) {
+    const { error } = await supabase.from("project_bookmarks").upsert(
+      { user_id: user.id, project_id: projectId },
+      { onConflict: "user_id,project_id", ignoreDuplicates: true },
+    );
+    if (error) return { error: "Unable to save this series." };
+  } else {
+    const { error } = await supabase.from("project_bookmarks")
+      .delete().eq("user_id", user.id).eq("project_id", projectId);
+    if (error) return { error: "Unable to remove this saved series." };
+  }
+  return { ok: true, saved };
+}
+
+export async function saveReadingProgress(projectId: string, chapterId: string, pageNumber: number) {
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!idPattern.test(projectId) || !idPattern.test(chapterId) || !Number.isInteger(pageNumber) || pageNumber < 1) {
+    return { error: "Invalid reading position." };
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to save your reading progress." };
+  const { data: chapter } = await supabase.from("chapters")
+    .select("id")
+    .eq("id", chapterId)
+    .eq("project_id", projectId)
+    .eq("status", "published")
+    .maybeSingle();
+  if (!chapter) return { error: "This chapter is not available to save." };
+  const { data: page } = await supabase.from("pages")
+    .select("id")
+    .eq("chapter_id", chapterId)
+    .eq("page_number", pageNumber)
+    .maybeSingle();
+  if (!page) return { error: "This page is not available to save." };
+  const { error } = await supabase.from("reading_progress").upsert({
+    user_id: user.id,
+    project_id: projectId,
+    chapter_id: chapterId,
+    page_number: pageNumber,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,project_id" });
+  if (error) return { error: "Unable to save your reading progress." };
+  return { ok: true };
+}
+
+export async function blockCreator(creatorId: string, blocked: boolean) {
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!idPattern.test(creatorId)) return { error: "Invalid creator." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to manage blocked creators." };
+  if (user.id === creatorId) return { error: "You cannot block yourself." };
+  if (blocked) {
+    const { error } = await supabase.from("user_blocks").upsert(
+      { blocker_id: user.id, blocked_id: creatorId },
+      { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true },
+    );
+    if (error) return { error: "Unable to block this creator." };
+  } else {
+    const { error } = await supabase.from("user_blocks")
+      .delete().eq("blocker_id", user.id).eq("blocked_id", creatorId);
+    if (error) return { error: "Unable to unblock this creator." };
+  }
+  return { ok: true, blocked };
+}
+
+export async function submitContentReport(
+  targetType: "creator" | "project",
+  targetId: string,
+  reason: string,
+  details: string,
+) {
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const validReasons = ["spam", "harassment", "copyright", "inappropriate", "other"];
+  if (!idPattern.test(targetId) || !["creator", "project"].includes(targetType) || !validReasons.includes(reason)) {
+    return { error: "Check the report details and try again." };
+  }
+  if (details.length > 1000) return { error: "Report details must be 1,000 characters or fewer." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to submit a report." };
+  if (targetType === "creator" && user.id === targetId) return { error: "You cannot report your own profile." };
+  const { error } = await supabase.from("content_reports").insert({
+    reporter_id: user.id,
+    reported_user_id: targetType === "creator" ? targetId : null,
+    project_id: targetType === "project" ? targetId : null,
+    reason,
+    details: details.trim(),
+  });
+  if (error) return { error: "Unable to submit your report. Please try again." };
+  return { ok: true };
+}
+
+export async function reviewContentReport(reportId: string) {
+  const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || user.app_metadata.role !== "admin") return { error: "Not authorized." };
+  if (!idPattern.test(reportId)) return { error: "Invalid report." };
+  const { data, error } = await supabase.from("content_reports")
+    .update({ status: "resolved", reviewed_at: new Date().toISOString() })
+    .eq("id", reportId).eq("status", "open").select("id").maybeSingle();
+  if (error) return { error: "Unable to update this report." };
+  if (!data) return { error: "This report has already been resolved." };
+  return { ok: true };
+}

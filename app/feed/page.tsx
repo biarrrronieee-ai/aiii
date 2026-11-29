@@ -5,18 +5,24 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/notice";
 import { addProjectComment, requestCreatorConnection, toggleProjectLike } from "@/app/actions";
+import { CreatorSafetyControls } from "@/components/creator-safety-controls";
 
 export const dynamic = "force-dynamic";
 
-export default async function FeedPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [{ error }, supabase] = await Promise.all([searchParams, createClient()]);
+const genres = ["Fantasy", "Romance", "Action", "Drama", "Sci-fi", "Slice of life", "Mystery", "Other"];
+
+export default async function FeedPage({ searchParams }: { searchParams: Promise<{ error?: string; q?: string; genre?: string; sort?: string }> }) {
+  const [{ error, q: rawQuery, genre: rawGenre, sort: rawSort }, supabase] = await Promise.all([searchParams, createClient()]);
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: projects, error: projectsError } = await supabase
-    .from("projects")
+  const query = (rawQuery ?? "").normalize("NFKC").replace(new RegExp("[^\\p{L}\\p{N}\\s-]", "gu"), "").trim().slice(0, 80);
+  const genre = genres.includes(rawGenre ?? "") ? rawGenre : "";
+  const sort = rawSort === "popular" ? "popular" : "recent";
+  let projectRequest = supabase.from("projects")
     .select("id,title,slug,description,genre,owner_id,updated_at,chapters(id,chapter_number,title,status,published_at,pages(id,page_number,artwork_path))")
-    .eq("status", "published")
-    .order("updated_at", { ascending: false })
-    .limit(40);
+    .eq("status", "published");
+  if (genre) projectRequest = projectRequest.eq("genre", genre);
+  if (query) projectRequest = projectRequest.or(`title.ilike.%${query}%,description.ilike.%${query}%`);
+  const { data: projects, error: projectsError } = await projectRequest.order("updated_at", { ascending: false }).limit(80);
   if (projectsError) throw new Error("Unable to load the feed.");
 
   const publishedProjects = (projects ?? []).filter((project) =>
@@ -30,6 +36,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     { data: likes, error: likesError },
     { data: comments, error: commentsError },
     { data: connections, error: connectionsError },
+    { data: blocks, error: blocksError },
   ] = await Promise.all([
     ownerIds.length
       ? supabase.from("creator_profiles").select("id,display_name").in("id", ownerIds)
@@ -44,8 +51,11 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       ? supabase.from("creator_connections").select("user_low,user_high,requested_by,status")
         .or(`user_low.eq.${user.id},user_high.eq.${user.id}`)
       : Promise.resolve({ data: [], error: null }),
+    user
+      ? supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id)
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  if (creatorsError || likesError || commentsError || connectionsError) throw new Error("Unable to load feed interactions.");
+  if (creatorsError || likesError || commentsError || connectionsError || blocksError) throw new Error("Unable to load feed interactions.");
 
   const creatorNames = new Map((creators ?? []).map((creator) => [creator.id, creator.display_name]));
   const commentUserIds = [...new Set((comments ?? []).map((comment) => comment.user_id))];
@@ -55,8 +65,10 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     : { data: [], error: null };
   if (commentCreatorsError) throw new Error("Unable to load comment authors.");
   const commentNames = new Map((commentCreators ?? []).map((creator) => [creator.id, creator.display_name]));
+  const blockedIds = new Set((blocks ?? []).map((block) => block.blocked_id));
 
-  const feedItems = await Promise.all(publishedProjects.map(async (project) => {
+  const visibleProjects = publishedProjects.filter((project) => !blockedIds.has(project.owner_id));
+  const feedItems = await Promise.all(visibleProjects.map(async (project) => {
     const publishedChapters = (project.chapters ?? [])
       .filter((chapter: { status: string }) => chapter.status === "published")
       .sort((a: { published_at: string | null }, b: { published_at: string | null }) =>
@@ -71,10 +83,13 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       coverUrl = data?.signedUrl ?? null;
     }
     const projectLikes = (likes ?? []).filter((like) => like.project_id === project.id);
-    const projectComments = (comments ?? []).filter((comment) => comment.project_id === project.id).slice(0, 3);
+    const projectComments = (comments ?? []).filter((comment) => comment.project_id === project.id && !blockedIds.has(comment.user_id)).slice(0, 3);
     const latestChapter = publishedChapters[0];
     return { project, coverUrl, projectLikes, projectComments, latestChapter };
   }));
+  if (sort === "popular") {
+    feedItems.sort((a, b) => b.projectLikes.length - a.projectLikes.length || b.project.updated_at.localeCompare(a.project.updated_at));
+  }
 
   return (
     <>
@@ -84,6 +99,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <div><span className="eyebrow">Community</span><h1>Discover</h1><p>Published projects and latest chapters from creators.</p></div>
           {user && <Link className="button button-dark" href="/dashboard">Create work <ArrowUpRight size={15} /></Link>}
         </div>
+        <form className="feed-filters" action="/feed" role="search">
+          <label><span>Search stories</span><input name="q" type="search" defaultValue={query} maxLength={80} placeholder="Title or description" /></label>
+          <label><span>Genre</span><select name="genre" defaultValue={genre}><option value="">All genres</option>{genres.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label><span>Sort by</span><select name="sort" defaultValue={sort}><option value="recent">Recently updated</option><option value="popular">Most liked</option></select></label>
+          <button type="submit" className="button button-dark">Apply filters</button>
+        </form>
         {error && <Notice error={error} />}
         {feedItems.length ? (
           <div className="feed-layout">
@@ -104,7 +125,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                     </Link>
                     <div className="feed-card-body">
                       <div className="feed-card-meta">
-                        <span className="feed-author">{creatorNames.get(project.owner_id) || "Creator"}</span>
+                        <Link className="feed-author" href={`/creators/${project.owner_id}`}>{creatorNames.get(project.owner_id) || "Creator"}</Link>
                         <span>{project.genre}</span>
                       </div>
                       <Link href={projectLink}><h2>{project.title}</h2></Link>
@@ -143,6 +164,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                           ))}
                         </div>
                       )}
+                      {user && user.id !== project.owner_id && <CreatorSafetyControls creatorId={project.owner_id} targetType="project" targetId={project.id} />}
                       {user ? (
                         <form action={addProjectComment} className="feed-comment-form">
                           <input type="hidden" name="project_id" value={project.id} />
@@ -159,7 +181,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             </section>
           </div>
         ) : (
-          <div className="feed-empty"><span className="eyebrow">No published work</span><h2>The feed is ready for the first release.</h2>{user && <Link className="button button-dark" href="/dashboard">Open workspace</Link>}</div>
+          <div className="feed-empty"><span className="eyebrow">{query || genre ? "No matching stories" : "No published work"}</span><h2>{query || genre ? "Try adjusting your search or filters." : "The feed is ready for the first release."}</h2>{query || genre ? <Link className="button button-quiet" href="/feed">Clear filters</Link> : user && <Link className="button button-dark" href="/dashboard">Open workspace</Link>}</div>
         )}
       </main>
     </>

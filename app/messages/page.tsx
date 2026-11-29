@@ -12,16 +12,18 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: connections, error: connectionsError }, { data: messages, error: messagesError }] = await Promise.all([
+  const [{ data: connections, error: connectionsError }, { data: messages, error: messagesError }, { data: blocks, error: blocksError }] = await Promise.all([
     supabase.from("creator_connections").select("user_low,user_high")
       .or(`user_low.eq.${user.id},user_high.eq.${user.id}`).eq("status", "accepted"),
     supabase.from("direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at")
       .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`).order("created_at", { ascending: false }).limit(200),
+    supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id),
   ]);
-  if (connectionsError || messagesError) throw new Error("Unable to load messages.");
+  if (connectionsError || messagesError || blocksError) throw new Error("Unable to load messages.");
+  const blockedIds = new Set((blocks ?? []).map((block) => block.blocked_id));
   const connectionIds = (connections ?? []).map((connection) =>
     connection.user_low === user.id ? connection.user_high : connection.user_low
-  );
+  ).filter((creatorId) => !blockedIds.has(creatorId));
   const { data: creators, error: creatorsError } = connectionIds.length
     ? await supabase.from("creator_profiles").select("id,display_name").in("id", connectionIds)
     : { data: [], error: null };

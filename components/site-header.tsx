@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell, Compass, MessageCircle, PenTool } from "lucide-react";
+import { ArrowUpRight, Bell, Compass, MessageCircle, PenTool, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
@@ -30,8 +30,11 @@ export async function SiteHeader() {
         <span>MangaManhwa<span className="brand-light"> Studio</span></span>
       </Link>
       <nav className="header-nav" aria-label="Main navigation">
-        <Link href="/feed" className="header-social-link">
+        <Link href="/feed" className="header-social-link" aria-label="Discover published stories">
           <Compass size={17} /><span>Feed</span>
+        </Link>
+        <Link href="/creators" className="header-social-link" aria-label="Search creators">
+          <Search size={17} /><span>Creators</span>
         </Link>
         {user ? (
           <>

@@ -4,6 +4,7 @@ import { Activity, BookOpen, Layers3, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { AdminUserRow } from "@/components/admin-user-row";
+import { AdminReportRow } from "@/components/admin-report-row";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const query = q?.trim().slice(0, 100);
   const safeQuery = query?.replace(/[%,()_*]/g, " ").replace(/\s+/g, " ").trim();
-  const [overviewResult, profilesResult, eventsResult] = await Promise.all([
+  const [overviewResult, profilesResult, eventsResult, reportsResult] = await Promise.all([
     supabase.rpc("admin_overview"),
     (() => {
       let request = supabase.from("profiles").select("id,email,display_name,is_suspended,created_at").order("created_at", { ascending: false }).limit(50);
@@ -31,14 +32,25 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       return request;
     })(),
     supabase.from("audit_events").select("id,actor_id,event_type,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(12),
+    supabase.from("content_reports").select("id,reporter_id,reported_user_id,project_id,reason,details,status,created_at")
+      .eq("status", "open").order("created_at", { ascending: false }).limit(20),
   ]);
-  if (overviewResult.error || profilesResult.error || eventsResult.error) throw new Error("Unable to load the admin dashboard.");
+  if (overviewResult.error || profilesResult.error || eventsResult.error || reportsResult.error) throw new Error("Unable to load the admin dashboard.");
   const actorIds = [...new Set((eventsResult.data ?? []).map((event) => event.actor_id).filter((id): id is string => Boolean(id)))];
   const { data: actors, error: actorsError } = actorIds.length
     ? await supabase.from("profiles").select("id,display_name").in("id", actorIds)
     : { data: [], error: null };
   if (actorsError) throw new Error("Unable to load activity account details.");
   const actorNames = new Map((actors ?? []).map((actor) => [actor.id, actor.display_name]));
+  const reportUserIds = [...new Set((reportsResult.data ?? []).flatMap((report) => [report.reporter_id, ...(report.reported_user_id ? [report.reported_user_id] : [])]))];
+  const reportProjectIds = [...new Set((reportsResult.data ?? []).flatMap((report) => report.project_id ? [report.project_id] : []))];
+  const [{ data: reportUsers, error: reportUsersError }, { data: reportProjects, error: reportProjectsError }] = await Promise.all([
+    reportUserIds.length ? supabase.from("profiles").select("id,display_name").in("id", reportUserIds) : Promise.resolve({ data: [], error: null }),
+    reportProjectIds.length ? supabase.from("projects").select("id,title").in("id", reportProjectIds) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (reportUsersError || reportProjectsError) throw new Error("Unable to load report details.");
+  const reportUserNames = new Map((reportUsers ?? []).map((item) => [item.id, item.display_name]));
+  const reportProjectNames = new Map((reportProjects ?? []).map((item) => [item.id, item.title]));
   const stats = overviewResult.data as { users: number; projects: number; chapters: number; published: number };
 
   return (
@@ -72,6 +84,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <p className="activity-privacy">Only necessary account and publishing events are retained.</p>
           </aside>
         </div>
+        <section className="admin-panel moderation-panel">
+          <div className="admin-panel-heading"><div><span className="eyebrow">Community safety</span><h2>Open reports</h2></div><span className="project-count">{reportsResult.data?.length ?? 0} OPEN</span></div>
+          {reportsResult.data?.length ? reportsResult.data.map((report) => (
+            <AdminReportRow key={report.id} reportId={report.id} reporter={reportUserNames.get(report.reporter_id) || "Member"}
+              target={report.reported_user_id ? reportUserNames.get(report.reported_user_id) || "Creator" : reportProjectNames.get(report.project_id ?? "") || "Project"}
+              reason={report.reason} details={report.details} createdAt={report.created_at} />
+          )) : <p className="activity-empty">No open reports. Thanks for keeping the community thoughtful.</p>}
+        </section>
         <div className="admin-back"><Link href="/dashboard">← Return to your creator dashboard</Link></div>
       </main>
     </>

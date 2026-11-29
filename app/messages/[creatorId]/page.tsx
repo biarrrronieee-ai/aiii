@@ -22,12 +22,13 @@ export default async function ConversationPage({
     redirect("/messages");
   }
   const [userLow, userHigh] = [user.id, creatorId].sort();
-  const [{ data: connection, error: connectionError }, { data: creator, error: creatorError }] = await Promise.all([
+  const [{ data: connection, error: connectionError }, { data: creator, error: creatorError }, { data: blocked, error: blockError }] = await Promise.all([
     supabase.from("creator_connections").select("status").eq("user_low", userLow).eq("user_high", userHigh).maybeSingle(),
     supabase.from("creator_profiles").select("display_name").eq("id", creatorId).maybeSingle(),
+    supabase.from("user_blocks").select("blocked_id").eq("blocker_id", user.id).eq("blocked_id", creatorId).maybeSingle(),
   ]);
-  if (connectionError || creatorError) throw new Error("Unable to load this creator conversation.");
-  if (connection?.status !== "accepted" || !creator) redirect("/messages");
+  if (connectionError || creatorError || blockError) throw new Error("Unable to load this creator conversation.");
+  if (connection?.status !== "accepted" || !creator || blocked) redirect("/messages");
 
   const [{ data: sent, error: sentError }, { data: received, error: receivedError }] = await Promise.all([
     supabase.from("direct_messages").select("id,sender_id,recipient_id,body,created_at,read_at")

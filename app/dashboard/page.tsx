@@ -13,11 +13,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const [{ error: queryError }, supabase] = await Promise.all([searchParams, createClient()]);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const [{ data: profile }, { data: projects, error }] = await Promise.all([
+  const [{ data: profile }, { data: projects, error }, { data: progress, error: progressError }, { data: bookmarks, error: bookmarksError }] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     supabase.from("projects").select("id,title,genre,status,updated_at,slug,chapters(status)").eq("owner_id", user.id).order("updated_at", { ascending: false }),
+    supabase.from("reading_progress").select("project_id,chapter_id,page_number,updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(6),
+    supabase.from("project_bookmarks").select("project_id").eq("user_id", user.id).order("created_at", { ascending: false }).limit(6),
   ]);
-  if (error) throw new Error("Unable to load your projects.");
+  if (error || progressError || bookmarksError) throw new Error("Unable to load your workspace.");
+  const relatedProjectIds = [...new Set([...(progress ?? []).map((item) => item.project_id), ...(bookmarks ?? []).map((item) => item.project_id)])];
+  const relatedChapterIds = [...new Set((progress ?? []).map((item) => item.chapter_id))];
+  const [{ data: readingProjects, error: readingProjectsError }, { data: readingChapters, error: readingChaptersError }] = await Promise.all([
+    relatedProjectIds.length
+      ? supabase.from("projects").select("id,title,slug,chapters(chapter_number,title,status,published_at)").in("id", relatedProjectIds).eq("status", "published")
+      : Promise.resolve({ data: [], error: null }),
+    relatedChapterIds.length
+      ? supabase.from("chapters").select("id,chapter_number,title").in("id", relatedChapterIds).eq("status", "published")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (readingProjectsError || readingChaptersError) throw new Error("Unable to load your reading list.");
+  const readingProjectById = new Map((readingProjects ?? []).map((project) => [project.id, project]));
+  const readingChapterById = new Map((readingChapters ?? []).map((chapter) => [chapter.id, chapter]));
   const name = profile?.display_name || user.user_metadata.display_name || user.email?.split("@")[0] || "Creator";
   const chapters = projects?.reduce((total, project) => total + (project.chapters?.length ?? 0), 0) ?? 0;
   const published = projects?.filter((project) => project.status === "published").length ?? 0;
@@ -44,6 +59,31 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <article className="stat-card"><span className="stat-icon peach"><BookOpen size={18} /></span><div><span className="stat-label">Chapters</span><strong>{chapters}</strong></div><small>Pages in progress</small></article>
             <article className="stat-card"><span className="stat-icon sage"><ArrowUpRight size={18} /></span><div><span className="stat-label">Published</span><strong>{published}</strong></div><small>Out in the world</small></article>
           </div>
+          {(progress?.length || bookmarks?.length) ? (
+            <section className="reader-library">
+              <div className="section-heading"><div><h2>Your reading library</h2><p>Pick up where you left off or revisit a saved series.</p></div></div>
+              {progress?.length ? <div className="library-list">
+                {progress.map((item) => {
+                  const project = readingProjectById.get(item.project_id);
+                  const chapter = readingChapterById.get(item.chapter_id);
+                  if (!project || !chapter) return null;
+                  return <Link key={item.project_id} className="library-item" href={`/read/${project.slug}/${chapter.chapter_number}#page-${item.page_number}`}>
+                    <span><strong>{project.title}</strong><small>Continue: {chapter.title}, page {item.page_number}</small></span><span className="library-item-action">Continue reading →</span>
+                  </Link>;
+                })}
+              </div> : null}
+              {bookmarks?.length ? <div className="library-bookmarks">
+                {bookmarks.map((item) => {
+                  const project = readingProjectById.get(item.project_id);
+                  if (!project) return null;
+                  const latest = (project.chapters ?? []).filter((chapter: { status: string }) => chapter.status === "published")
+                    .sort((a: { chapter_number: number }, b: { chapter_number: number }) => b.chapter_number - a.chapter_number)[0];
+                  if (!latest) return null;
+                  return <Link key={item.project_id} href={`/read/${project.slug}/${latest.chapter_number}`} className="library-bookmark">{project.title}<span>Saved series · {latest.title ?? `Chapter ${latest.chapter_number}`}</span></Link>;
+                })}
+              </div> : null}
+            </section>
+          ) : null}
           <div className="section-heading"><div><h2>Your projects</h2><p>Manage scripts, chapters, artwork, and publishing status.</p></div><span className="project-count">{projects?.length ?? 0} PROJECT{projects?.length === 1 ? "" : "S"}</span></div>
           {projects?.length ? (
             <div className="project-grid">
@@ -56,7 +96,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <NewProjectForm variant="card" />
             </div>
           ) : (
-            <div className="empty-projects"><div className="empty-illustration"><div>✳</div><span>01</span></div><span className="eyebrow">No projects</span><h3>Create your first project</h3><p>Set a title and genre, then add chapters and pages.</p><NewProjectForm /></div>
+            <div className="empty-projects"><div className="empty-illustration"><div>✳</div><span>01</span></div><span className="eyebrow">Your first steps</span><h3>Create your first project</h3><p>Start with a title and genre, then build your story one chapter at a time.</p><ol className="creator-onboarding-list"><li><b>Start a project</b><span>Choose a title, description, and genre.</span></li><li><b>Build a chapter</b><span>Add pages, dialogue, and artwork in Studio.</span></li><li><b>Preview, then publish</b><span>Check your chapter as a reader before sharing it.</span></li></ol><NewProjectForm /></div>
           )}
           <div className="dashboard-footnote"><Clock3 size={14} /> Your work is private until you choose to publish it.</div>
         </section>

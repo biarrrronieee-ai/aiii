@@ -66,7 +66,7 @@ export default function HomePage() {
         <Link href="/signup" className="button button-dark button-large">Create account <ArrowUpRight size={17} /></Link>
         <p>Create projects, chapters, artwork, and published pages.</p>
       </section>
-      <footer className="site-footer"><Link href="/" className="brand"><span className="brand-mark"><PenLine size={15} /></span>MangaManhwa<span className="brand-light"> Studio</span></Link><span>Made for stories still finding their shape.</span><span>© 2026 MangaManhwa Studio</span></footer>
+      <footer className="site-footer"><Link href="/" className="brand"><span className="brand-mark"><PenLine size={15} /></span>MangaManhwa<span className="brand-light"> Studio</span></Link><span>Made for stories still finding their shape.</span><Link href="/community-guidelines">Community guidelines</Link><span>© 2026 MangaManhwa Studio</span></footer>
     </main>
   );
 }
