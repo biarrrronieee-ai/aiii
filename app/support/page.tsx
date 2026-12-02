@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LifeBuoy } from "lucide-react";
+import { ArrowRight, BookOpen, LifeBuoy, Mail, ShieldCheck } from "lucide-react";
 import { createSupportRequest } from "@/app/actions";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { Notice } from "@/components/notice";
+import { SupportAssistant } from "@/components/support-assistant";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/utils";
@@ -44,6 +45,12 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <>
         <SiteHeader />
         <main className="support-page">
+          <div className="support-hero">
+            <span className="support-hero-icon"><LifeBuoy size={19} aria-hidden="true" /></span>
+            <span className="eyebrow">CUSTOMER CARE</span>
+            <h1>Here to help you <span>create.</span></h1>
+            <p>Get quick answers from our AI assistant, or reach out to our team for personal support.</p>
+          </div>
           <SupportContactCard canSignIn />
         </main>
       </>
@@ -63,23 +70,46 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <SiteHeader />
       <main className="support-page">
         <header className="support-heading">
-          <span className="eyebrow">Customer care</span>
-          <h1>How can we help?</h1>
-          <p>Send a private request to the support team. Replies will appear here.</p>
-          <a className="support-email" href="mailto:biarrrronieee@gmail.com">Prefer email? Contact biarrrronieee@gmail.com</a>
+          <span className="support-hero-icon"><LifeBuoy size={19} aria-hidden="true" /></span>
+          <span className="eyebrow">CUSTOMER CARE</span>
+          <h1>Here to help you <span>create.</span></h1>
+          <p>Get a quick answer or talk to a real person. We’re here to help you make the most of Studio.</p>
         </header>
         <Notice error={error} message={sent ? "Your request was sent. We’ll reply here as soon as we can." : undefined} />
-        <section className="support-card">
-          <h2>Send a support request</h2>
-          <form action={createSupportRequest} className="form-stack">
-            <label className="field"><span>What do you need help with?</span>
-              <select name="category" defaultValue="Other">{categories.map((category) => <option key={category}>{category}</option>)}</select>
-            </label>
-            <label className="field"><span>Subject</span><input name="subject" required minLength={3} maxLength={120} placeholder="A short summary" /></label>
-            <label className="field"><span>Tell us more</span><textarea name="message" rows={6} required minLength={10} maxLength={5000} placeholder="Describe what happened and what you need help with." /></label>
-            <PendingSubmitButton className="button button-dark" pendingLabel="Sending request…">Send request</PendingSubmitButton>
-          </form>
-        </section>
+        <div className="support-workspace">
+          <div className="support-primary">
+            <SupportAssistant enabled={Boolean(process.env.OPENAI_API_KEY)} />
+            <section className="support-card support-request-card" id="support-request">
+              <div className="support-card-heading">
+                <span className="support-secondary-icon"><Mail size={17} aria-hidden="true" /></span>
+                <div><span className="eyebrow">HUMAN SUPPORT</span><h2>Send us a message</h2></div>
+              </div>
+              <p>Our team will follow up here. For immediate account access, you can also <a href="mailto:biarrrronieee@gmail.com">email customer service</a>.</p>
+              <form action={createSupportRequest} className="form-stack">
+                <label className="field"><span>What do you need help with?</span>
+                  <select name="category" defaultValue="Other">{categories.map((category) => <option key={category}>{category}</option>)}</select>
+                </label>
+                <label className="field"><span>Subject</span><input name="subject" required minLength={3} maxLength={120} placeholder="A short summary" /></label>
+                <label className="field"><span>Tell us more</span><textarea name="message" rows={5} required minLength={10} maxLength={5000} placeholder="Describe what happened and what you need help with." /></label>
+                <PendingSubmitButton className="button button-dark" pendingLabel="Sending request…">Send private request <ArrowRight size={15} /></PendingSubmitButton>
+              </form>
+              <div className="support-privacy-note"><ShieldCheck size={15} aria-hidden="true" /><span>Your request is private and visible only to you and our support team.</span></div>
+            </section>
+          </div>
+          <aside className="support-sidebar">
+            <section className="support-info-card">
+              <span className="support-secondary-icon"><BookOpen size={17} aria-hidden="true" /></span>
+              <span className="eyebrow">QUICK HELP</span>
+              <h2>Good to know</h2>
+              <ul>
+                <li><span>01</span><p>AI chat is great for general how-to questions.</p></li>
+                <li><span>02</span><p>Account-specific issues are best handled by our team.</p></li>
+                <li><span>03</span><p>Track every request and reply in your support history.</p></li>
+              </ul>
+            </section>
+            <a className="support-email-card" href="mailto:biarrrronieee@gmail.com"><span><Mail size={16} aria-hidden="true" /></span><span><strong>Prefer email?</strong><small>biarrrronieee@gmail.com</small></span><ArrowRight size={15} aria-hidden="true" /></a>
+          </aside>
+        </div>
         <section className="support-history">
           <div className="support-section-heading"><div><span className="eyebrow">Your requests</span><h2>Support history</h2></div><span>{requests.length} shown</span></div>
           {requests.length ? requests.map((request) => (

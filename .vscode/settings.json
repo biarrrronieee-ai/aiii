@@ -1,0 +1,7 @@
+{
+    "kilo-code.new.attention.notifications": true,
+    "kilo-code.new.autocomplete.model": "codestral-2508",
+    "github.copilot.chat.gemini3GetChangedFilesTool.enabled": true,
+    "github.copilot.chat.geminiFlashPromptAdditions.enabled": true,
+    "github.copilot.chat.githubMcpServer.enabled": true
+}

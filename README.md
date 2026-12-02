@@ -71,8 +71,9 @@ If sign-up or login says Supabase is not configured, check that `.env.local` is 
 Admin authorization checks the server-side `app_metadata.role` claim and the database `is_admin()` function. Do not assign roles through user-editable metadata. Admins can see account details, published-content totals, minimal activity events, and support requests members submit for help; private scripts and unpublished artwork are intentionally excluded.
 
 ## Customer support
+Signed-in members can use the AI support chat for general product questions, submit a private request at `/support`, and view the admin team's reply there. Admins review and reply to open requests from the Admin dashboard. Visitors can contact customer service at [biarrrronieee@gmail.com](mailto:biarrrronieee@gmail.com). Replies are shown in the app; the system does not send reply emails.
 
-Signed-in members can submit a private request at `/support` and view the admin team's reply there. Admins review and reply to open requests from the Admin dashboard. Visitors can contact customer service at [biarrrronieee@gmail.com](mailto:biarrrronieee@gmail.com). Replies are shown in the app; the system does not send reply emails.
+To enable the AI assistant, set `OPENAI_API_KEY` to a server-side OpenAI API key and optionally set `SUPPORT_AI_MODEL` (defaults to `gpt-4o-mini`). Never expose the API key with a `NEXT_PUBLIC_` variable. Chat messages are sent to OpenAI to generate a reply and are not saved as support requests; users should not include passwords or sensitive information. If the assistant is not configured or cannot answer, members can use the private human-support request form.
 
 ## Deploy to Vercel
 
