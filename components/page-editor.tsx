@@ -319,8 +319,8 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
                 {line}
               </button>
             ))}
-          </div>}
-        </div>
+          </div>
+        </div>}
         <div className="editor-save-status"><span className={`status-dot ${textStatus === "All changes saved" ? "status-dot-green" : ""}`} />{textStatus}</div>
         <div className="editor-tip"><strong>Creator tip</strong><p>Keep dialogue concise. Let the artwork carry the emotion between panels.</p></div>
       </aside>}
