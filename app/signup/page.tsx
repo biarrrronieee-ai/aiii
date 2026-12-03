@@ -2,8 +2,8 @@ import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 import { SiteHeader } from "@/components/site-header";
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
+  const { error, next } = await searchParams;
   return (
     <>
       <SiteHeader />
@@ -14,7 +14,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <span className="eyebrow">Account setup</span>
           <h2>Create account</h2>
           <p className="muted-copy">Set up a workspace for your manga or manhwa projects.</p>
-          <AuthForm mode="signup" error={error} />
+          <AuthForm mode="signup" error={error} next={next} />
         </div>
       </main>
     </>

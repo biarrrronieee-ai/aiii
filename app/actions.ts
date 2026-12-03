@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -8,25 +9,33 @@ function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
+function inviteReturnPath(value: FormDataEntryValue | null) {
+  const path = String(value ?? "");
+  return /^\/invite\/[A-Za-z0-9_-]{32,128}$/.test(path) ? path : null;
+}
+
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const next = inviteReturnPath(formData.get("next"));
+  const nextQuery = next ? `&next=${encodeURIComponent(next)}` : "";
   if (!email || !password) redirect("/login?error=Enter%20your%20email%20and%20password");
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) redirect(`/login?error=${encodeURIComponent(error.message)}`);
+    if (error) redirect(`/login?error=${encodeURIComponent(error.message)}${nextQuery}`);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("NEXT_REDIRECT")) throw error;
-    redirect(`/login?error=${encodeURIComponent(messageFrom(error))}`);
+    redirect(`/login?error=${encodeURIComponent(messageFrom(error))}${nextQuery}`);
   }
-  redirect("/dashboard");
+  redirect(next ?? "/dashboard");
 }
 
 export async function signUp(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const name = String(formData.get("name") ?? "").trim();
+  const next = inviteReturnPath(formData.get("next"));
   if (!name || !email || password.length < 8) {
     redirect("/signup?error=Add%20your%20name%2C%20a%20valid%20email%2C%20and%20a%20password%20of%20at%20least%208%20characters");
   }
@@ -34,17 +43,19 @@ export async function signUp(formData: FormData) {
     const supabase = await createClient();
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
     if (!siteUrl) redirect("/signup?error=Account%20confirmation%20is%20not%20configured%20yet");
+    const emailRedirect = new URL("/auth/callback", siteUrl);
+    if (next) emailRedirect.searchParams.set("next", next);
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { display_name: name }, emailRedirectTo: `${siteUrl}/auth/callback` },
+      options: { data: { display_name: name }, emailRedirectTo: emailRedirect.toString() },
     });
     if (error) redirect(`/signup?error=${encodeURIComponent(error.message)}`);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("NEXT_REDIRECT")) throw error;
     redirect(`/signup?error=${encodeURIComponent(messageFrom(error))}`);
   }
-  redirect("/login?message=Check%20your%20email%20to%20confirm%20your%20account");
+  redirect(`/login?message=Check%20your%20email%20to%20confirm%20your%20account${next ? `&next=${encodeURIComponent(next)}` : ""}`);
 }
 
 export async function signOut() {
@@ -279,6 +290,7 @@ export async function publishChapter(chapterId: string, published: boolean) {
   const { data, error } = await supabase.from("chapters").update({
     status: published ? "published" : "draft",
     published_at: published ? new Date().toISOString() : null,
+    scheduled_at: null,
   }).eq("id", chapterId).select("id, project_id").maybeSingle();
   if (error) {
     return {
@@ -289,6 +301,172 @@ export async function publishChapter(chapterId: string, published: boolean) {
   }
   if (!data) return { error: "Chapter not found or you do not have permission to publish it." };
   return { ok: true, projectId: data.project_id as string };
+}
+
+export async function scheduleChapterReleases(projectId: string, chapterIds: string[], firstRelease: string) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const releaseDate = new Date(firstRelease);
+  if (!uuidPattern.test(projectId) || chapterIds.length < 1 || chapterIds.length > 5
+    || chapterIds.some((id) => !uuidPattern.test(id)) || !Number.isFinite(releaseDate.getTime())) {
+    return { error: "Choose up to five chapters and a valid release time." };
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to schedule releases." };
+  const { data, error } = await supabase.rpc("schedule_chapter_releases", {
+    target_project_id: projectId,
+    target_chapter_ids: chapterIds,
+    first_release: releaseDate.toISOString(),
+  });
+  if (error || typeof data !== "number") {
+    const detail = error?.message ?? "";
+    return { error: detail.includes("Choose") || detail.includes("Only draft")
+      ? detail
+      : "Unable to schedule these releases. Check that the chapters are drafts and try again." };
+  }
+  return { scheduledCount: data };
+}
+
+export async function cancelScheduledChapter(chapterId: string) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(chapterId)) return { error: "Invalid chapter." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to update this schedule." };
+  const { data, error } = await supabase.from("chapters")
+    .update({ scheduled_at: null })
+    .eq("id", chapterId)
+    .eq("status", "draft")
+    .not("scheduled_at", "is", null)
+    .select("id")
+    .maybeSingle();
+  if (error) return { error: "Unable to cancel this scheduled release." };
+  if (!data) return { error: "The scheduled release was not found or has already been published." };
+  return { ok: true };
+}
+
+export async function createProjectInvite(projectId: string, role: string) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(projectId) || !["script_only", "canvas_edit"].includes(role)) {
+    return { error: "Choose a valid project and collaborator role." };
+  }
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!configuredSiteUrl) return { error: "Invite links are unavailable until NEXT_PUBLIC_SITE_URL is configured." };
+  let siteUrl: URL;
+  try {
+    siteUrl = new URL(configuredSiteUrl);
+  } catch {
+    return { error: "Invite links are unavailable because NEXT_PUBLIC_SITE_URL is invalid." };
+  }
+  if (siteUrl.protocol !== "http:" && siteUrl.protocol !== "https:") {
+    return { error: "Invite links require an HTTP or HTTPS site URL." };
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to invite a collaborator." };
+  const { data: project, error: projectError } = await supabase.from("projects")
+    .select("id")
+    .eq("id", projectId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (projectError || !project) return { error: "Only the project owner can create invite links." };
+
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await supabase.from("project_invites").insert({
+    project_id: projectId,
+    token_hash: tokenHash,
+    role,
+    created_by: user.id,
+    expires_at: expiresAt,
+  });
+  if (error) return { error: "Unable to create an invite link. Please try again." };
+  return { inviteUrl: new URL(`/invite/${token}`, siteUrl).toString(), expiresAt };
+}
+
+export async function acceptProjectInvite(token: string) {
+  if (token.length < 32 || token.length > 128 || !/^[A-Za-z0-9_-]+$/.test(token)) {
+    return { error: "This invite link is invalid or expired." };
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to accept this invite." };
+  const { data, error } = await supabase.rpc("accept_project_invite", { invite_token: token });
+  if (error || typeof data !== "string") {
+    return { error: error?.message.includes("cannot be accepted")
+      ? "This invite cannot be accepted by your account."
+      : "This invite link is invalid, expired, or already used." };
+  }
+  return { projectId: data };
+}
+
+export async function removeProjectCollaborator(projectId: string, userId: string) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(projectId) || !uuidPattern.test(userId)) return { error: "Invalid project collaborator." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to manage collaborators." };
+  const { data, error } = await supabase.from("project_collaborators")
+    .delete()
+    .eq("project_id", projectId)
+    .eq("user_id", userId)
+    .select("user_id")
+    .maybeSingle();
+  if (error) return { error: "Unable to remove this collaborator." };
+  if (!data) return { error: "Collaborator not found or you do not have permission." };
+  return { ok: true };
+}
+
+export async function createChapterProcessAsset(projectId: string, chapterId: string, imagePath: string, caption: string) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(projectId) || !uuidPattern.test(chapterId) || caption.length > 180) {
+    return { error: "Choose a valid chapter and a caption under 180 characters." };
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to add process artwork." };
+  const expectedPrefix = `${user.id}/${projectId}/process/`;
+  const fileToken = imagePath.startsWith(expectedPrefix) ? imagePath.slice(expectedPrefix.length) : "";
+  if (!uuidPattern.test(fileToken)) return { error: "Invalid process artwork path." };
+  const { data: project, error: projectError } = await supabase.from("projects")
+    .select("id")
+    .eq("id", projectId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (projectError || !project) return { error: "Only the project owner can add process artwork." };
+  const { data: chapter, error: chapterError } = await supabase.from("chapters")
+    .select("id")
+    .eq("id", chapterId)
+    .eq("project_id", projectId)
+    .maybeSingle();
+  if (chapterError || !chapter) return { error: "Chapter not found in this project." };
+  const { error } = await supabase.from("chapter_process_assets").insert({
+    project_id: projectId,
+    chapter_id: chapterId,
+    owner_id: user.id,
+    image_path: imagePath,
+    caption: caption.trim(),
+  });
+  if (error) return { error: "Unable to attach this process image to the chapter." };
+  return { ok: true };
+}
+
+export async function deleteChapterProcessAsset(assetId: string) {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(assetId)) return { error: "Invalid process image." };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to remove process artwork." };
+  const { data, error } = await supabase.from("chapter_process_assets")
+    .delete()
+    .eq("id", assetId)
+    .eq("owner_id", user.id)
+    .select("image_path")
+    .maybeSingle();
+  if (error) return { error: "Unable to remove this process image." };
+  if (!data) return { error: "Process image not found or you do not have permission." };
+  return { imagePath: data.image_path };
 }
 
 export async function addChapter(projectId: string) {

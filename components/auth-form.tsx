@@ -3,10 +3,11 @@ import { signIn, signUp } from "@/app/actions";
 import { Notice } from "@/components/notice";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 
-export function AuthForm({ mode, error, message }: { mode: "login" | "signup"; error?: string; message?: string }) {
+export function AuthForm({ mode, error, message, next }: { mode: "login" | "signup"; error?: string; message?: string; next?: string }) {
   const isSignup = mode === "signup";
   return (
     <form action={isSignup ? signUp : signIn} className="form-stack">
+      {next && <input type="hidden" name="next" value={next} />}
       <Notice error={error} message={message} />
       {isSignup && (
         <label className="field">
@@ -27,7 +28,7 @@ export function AuthForm({ mode, error, message }: { mode: "login" | "signup"; e
       {isSignup ? (
         <p className="form-footnote">By joining, you agree to create and share only content you have the rights to publish.</p>
       ) : (
-        <p className="form-switch">New to the studio? <Link href="/signup">Create an account</Link></p>
+        <p className="form-switch">New to the studio? <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}>Create an account</Link></p>
       )}
     </form>
   );

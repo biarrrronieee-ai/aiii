@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, PanelLeftClose } from "lucide-react";
+import { ChevronLeft, ChevronRight, PanelLeftClose, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { PageEditor } from "@/components/page-editor";
 import { PublishButton } from "@/components/publish-button";
 import { AddChapterButton } from "@/components/add-chapter-button";
 import { AddPageButton } from "@/components/add-page-button";
+import { ProjectCollaborators } from "@/components/project-collaborators";
+import { ProjectCallRoom } from "@/components/project-call-room";
+import { ScheduleReleases } from "@/components/schedule-releases";
+import { ProcessAssetManager } from "@/components/process-asset-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +20,26 @@ export default async function StudioPage({ params, searchParams }: Props) {
   const [{ projectId }, { page: selectedPageId }, supabase] = await Promise.all([params, searchParams, createClient()]);
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: project } = await supabase.from("projects").select("id,title,description,owner_id,slug").eq("id", projectId).eq("owner_id", user.id).maybeSingle();
-  if (!project) notFound();
+  const { data: project, error: projectError } = await supabase.from("projects")
+    .select("id,title,description,owner_id,slug")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (projectError || !project) notFound();
+  const isOwner = project.owner_id === user.id;
+  const { data: collaborator, error: collaboratorError } = isOwner
+    ? { data: null, error: null }
+    : await supabase.from("project_collaborators").select("role").eq("project_id", project.id).eq("user_id", user.id).maybeSingle();
+  if (collaboratorError || (!isOwner && !collaborator)) notFound();
+  const access = isOwner ? "owner" : collaborator?.role;
+  const canEditScript = access === "owner" || access === "script_only";
+  const canEditCanvas = access === "owner" || access === "canvas_edit";
+  const metadataDisplayName = user.user_metadata.display_name;
+  const displayName = typeof metadataDisplayName === "string" && metadataDisplayName.trim()
+    ? metadataDisplayName.trim()
+    : "Creator";
 
   const { data: chapters, error } = await supabase.from("chapters")
-    .select("id,chapter_number,title,status,published_at,pages(id,page_number,dialogue,artwork_path)")
+    .select("id,chapter_number,title,status,published_at,scheduled_at,pages(id,page_number,artwork_path)")
     .eq("project_id", project.id)
     .order("chapter_number", { ascending: true });
   if (error) throw new Error("Unable to load project chapters.");
@@ -31,6 +50,21 @@ export default async function StudioPage({ params, searchParams }: Props) {
     : { data: [], error: null };
   if (notesError) throw new Error("Unable to load private page notes.");
   const scriptByPage = new Map((notes ?? []).map((note) => [note.page_id, note.script]));
+  const { data: collaboratorRows, error: collaboratorRowsError } = isOwner
+    ? await supabase.from("project_collaborators").select("user_id,role").eq("project_id", project.id)
+    : { data: [], error: null };
+  if (collaboratorRowsError) throw new Error("Unable to load project collaborators.");
+  const collaboratorIds = (collaboratorRows ?? []).map((entry) => entry.user_id);
+  const { data: collaboratorProfiles, error: collaboratorProfilesError } = collaboratorIds.length
+    ? await supabase.from("creator_profiles").select("id,display_name").in("id", collaboratorIds)
+    : { data: [], error: null };
+  if (collaboratorProfilesError) throw new Error("Unable to load collaborator profiles.");
+  const collaboratorNames = new Map((collaboratorProfiles ?? []).map((profile) => [profile.id, profile.display_name]));
+  const collaborators = (collaboratorRows ?? []).map((entry) => ({
+    user_id: entry.user_id,
+    role: entry.role === "canvas_edit" ? "canvas_edit" as const : "script_only" as const,
+    display_name: collaboratorNames.get(entry.user_id) || "Creator",
+  }));
   const selected = selectedPageId
     ? ordered.flatMap((chapter) => chapter.pages.map((page) => ({ ...page, chapter }))).find((page) => page.id === selectedPageId)
     : undefined;
@@ -39,6 +73,11 @@ export default async function StudioPage({ params, searchParams }: Props) {
   if (!currentChapter || !page) {
     return <><SiteHeader /><main className="empty-studio"><span className="eyebrow">Project setup</span><h1>No editable pages found.</h1><p>Add a page to continue editing this project.</p><Link className="button button-dark" href="/dashboard">Back to projects</Link></main></>;
   }
+  const { data: dialogueRows, error: dialogueError } = await supabase.rpc("get_chapter_dialogue", {
+    target_chapter_id: currentChapter.id,
+  });
+  if (dialogueError) throw new Error("Unable to load chapter dialogue.");
+  const dialogueByPage = new Map((dialogueRows ?? []).map((row) => [row.page_id, row.dialogue]));
   let artworkUrl: string | null = null;
   if (page.artwork_path) {
     const { data, error: artworkError } = await supabase.storage.from("artwork").createSignedUrl(page.artwork_path, 3600);
@@ -55,7 +94,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
       <main className="studio-page">
         <div className="studio-topbar">
           <div className="studio-breadcrumb"><Link href="/dashboard" aria-label="Back to projects"><ChevronLeft size={17} /></Link><span className="breadcrumb-divider">/</span><span className="breadcrumb-project">{project.title}</span><span className="breadcrumb-divider">/</span><span>{currentChapter.title}</span></div>
-          <div className="studio-top-actions"><span className="autosave-indicator"><i /> Your work is private</span><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
+          <div className="studio-top-actions"><span className="autosave-indicator"><i />{isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : "Canvas collaborator"}</span><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
         </div>
         <div className="studio-workspace">
           <aside className="chapter-sidebar">
@@ -68,13 +107,16 @@ export default async function StudioPage({ params, searchParams }: Props) {
                 </div>
               ))}
             </div>
-            <AddChapterButton projectId={project.id} />
+            {isOwner && <AddChapterButton projectId={project.id} />}
             <div className="sidebar-tip"><span>✦</span><p>Drafts are private. Publish a chapter when you’re ready to share it.</p></div>
           </aside>
           <section className="studio-main">
-            <div className="editor-heading"><div><span className="eyebrow">{project.title} <span className="heading-slash">/</span> CHAPTER {String(currentChapter.chapter_number).padStart(2, "0")}</span><h1>{currentChapter.title}<span className="title-edit-dot">.</span></h1></div><div className="editor-page-actions"><AddPageButton chapterId={currentChapter.id} projectId={project.id} /><div className="editor-page-nav"><Link aria-disabled={!previous} className={`page-nav-button ${!previous ? "disabled" : ""}`} href={previous ? `/studio/${project.id}?page=${previous.id}` : "#"}><ChevronLeft size={16} /><span>Prev</span></Link><span className="page-number">{String(currentPageIndex + 1).padStart(2, "0")} <i>/</i> {String(currentChapter.pages.length).padStart(2, "0")}</span><Link aria-disabled={!next} className={`page-nav-button ${!next ? "disabled" : ""}`} href={next ? `/studio/${project.id}?page=${next.id}` : "#"}><span>Next</span><ChevronRight size={16} /></Link></div></div></div>
-            <PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={page.dialogue} imageUrl={artworkUrl} />
-            <div className="studio-footer-bar"><div><i className="status-dot status-dot-green" /> Page saved to your private workspace</div><div className="publish-actions"><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}${currentChapter.status === "published" ? "" : "?preview=1"}`} target="_blank">Preview chapter ↗</Link><PublishButton chapterId={currentChapter.id} published={currentChapter.status === "published"} /></div></div>
+            <div className="editor-heading"><div><span className="eyebrow">{project.title} <span className="heading-slash">/</span> CHAPTER {String(currentChapter.chapter_number).padStart(2, "0")}</span><h1>{currentChapter.title}<span className="title-edit-dot">.</span></h1></div><div className="editor-page-actions">{isOwner && <AddPageButton chapterId={currentChapter.id} projectId={project.id} />}<div className="editor-page-nav"><Link aria-disabled={!previous} className={`page-nav-button ${!previous ? "disabled" : ""}`} href={previous ? `/studio/${project.id}?page=${previous.id}` : "#"}><ChevronLeft size={16} /><span>Prev</span></Link><span className="page-number">{String(currentPageIndex + 1).padStart(2, "0")} <i>/</i> {String(currentChapter.pages.length).padStart(2, "0")}</span><Link aria-disabled={!next} className={`page-nav-button ${!next ? "disabled" : ""}`} href={next ? `/studio/${project.id}?page=${next.id}` : "#"}><span>Next</span><ChevronRight size={16} /></Link></div></div></div>
+            <PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} />
+            <ProjectCallRoom projectId={project.id} userId={user.id} displayName={displayName} />
+            {isOwner && <ProcessAssetManager projectId={project.id} chapterId={currentChapter.id} ownerId={user.id} />}
+            {isOwner && <div className="studio-owner-tools"><ProjectCollaborators projectId={project.id} collaborators={collaborators} /><ScheduleReleases projectId={project.id} chapters={ordered.map(({ id, chapter_number, title, status, scheduled_at }) => ({ id, chapter_number, title, status, scheduled_at }))} /></div>}
+            <div className="studio-footer-bar"><div><i className="status-dot status-dot-green" />{isOwner ? "Page saved to your private workspace" : "Changes are saved to the shared project"}</div><div className="publish-actions"><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}${currentChapter.status === "published" ? "" : "?preview=1"}`} target="_blank">Preview chapter ↗</Link><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}?preview=1&layout=mobile`} target="_blank"><Smartphone size={13} /> Vertical preview</Link>{isOwner && <PublishButton chapterId={currentChapter.id} published={currentChapter.status === "published"} />}</div></div>
           </section>
         </div>
       </main>

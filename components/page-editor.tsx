@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type PointerEvent } from "react";
 import { Brush, Eraser, ImagePlus, LoaderCircle, Redo2, Save, Undo2 } from "lucide-react";
 import { saveArtworkPath, savePageText } from "@/app/actions";
 import { createClient } from "@/lib/supabase/browser";
@@ -12,9 +12,45 @@ type Props = {
   initialScript: string;
   initialDialogue: string;
   imageUrl: string | null;
+  canEditScript: boolean;
+  canEditCanvas: boolean;
 };
 
-export function PageEditor({ pageId, projectId, userId, initialScript, initialDialogue, imageUrl }: Props) {
+function drawSpeechBubble(context: CanvasRenderingContext2D, text: string, x: number, y: number) {
+  const width = 270;
+  const padding = 15;
+  context.font = "18px Arial, sans-serif";
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.trim().split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && context.measureText(candidate).width > width - padding * 2) {
+      lines.push(line);
+      line = word;
+    } else line = candidate;
+  }
+  if (line) lines.push(line);
+  const height = Math.max(64, lines.length * 26 + padding * 2);
+  const left = Math.min(Math.max(12, x), 760 - width - 12);
+  const top = Math.min(Math.max(12, y), 1040 - height - 24);
+
+  context.fillStyle = "#fff";
+  context.strokeStyle = "#292a2e";
+  context.lineWidth = 3;
+  context.fillRect(left, top, width, height);
+  context.strokeRect(left, top, width, height);
+  context.beginPath();
+  context.moveTo(left + 32, top + height);
+  context.lineTo(left + 18, top + height + 18);
+  context.lineTo(left + 64, top + height);
+  context.closePath();
+  context.fill();
+  context.stroke();
+  context.fillStyle = "#292a2e";
+  lines.forEach((value, index) => context.fillText(value, left + padding, top + padding + 18 + index * 26));
+}
+
+export function PageEditor({ pageId, projectId, userId, initialScript, initialDialogue, imageUrl, canEditScript, canEditCanvas }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const points = useRef<{ x: number; y: number } | null>(null);
@@ -191,28 +227,49 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     void saveText(script, dialogue);
   };
 
+  const placeDialogue = (text: string, point = { x: 220, y: 240 }) => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context || !text.trim()) return;
+    drawSpeechBubble(context, text, point.x, point.y);
+    saveSnapshot();
+    setArtStatus("Unsaved artwork");
+  };
+
+  const handleDialogueDrop = (event: DragEvent<HTMLCanvasElement>) => {
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (event.currentTarget.width / rect.width);
+    const y = (event.clientY - rect.top) * (event.currentTarget.height / rect.height);
+    placeDialogue(event.dataTransfer.getData("text/plain"), { x, y });
+  };
+
+  const dialogueLines = dialogue.split(/\n+/).map((line) => line.trim()).filter(Boolean).slice(0, 20);
+
   return (
-    <div className="editor-layout">
+    <div className={`editor-layout${canEditScript ? "" : " canvas-only"}`}>
       <section className="canvas-column" aria-label="Drawing workspace">
         <div className="canvas-toolbar">
           <div className="tool-group">
-            <button type="button" className={`tool-button ${tool === "brush" ? "selected" : ""}`} onClick={() => setTool("brush")} aria-label="Brush" title="Brush"><Brush size={17} /></button>
-            <button type="button" className={`tool-button ${tool === "eraser" ? "selected" : ""}`} onClick={() => setTool("eraser")} aria-label="Eraser" title="Eraser"><Eraser size={17} /></button>
+            <button type="button" className={`tool-button ${tool === "brush" ? "selected" : ""}`} onClick={() => setTool("brush")} disabled={!canEditCanvas} aria-label="Brush" title="Brush"><Brush size={17} /></button>
+            <button type="button" className={`tool-button ${tool === "eraser" ? "selected" : ""}`} onClick={() => setTool("eraser")} disabled={!canEditCanvas} aria-label="Eraser" title="Eraser"><Eraser size={17} /></button>
             <span className="toolbar-divider" />
-            <button type="button" className="tool-button" onClick={() => travelHistory(-1)} disabled={historyState.index <= 0} aria-label="Undo" title="Undo"><Undo2 size={17} /></button>
-            <button type="button" className="tool-button" onClick={() => travelHistory(1)} disabled={historyState.index >= historyState.length - 1} aria-label="Redo" title="Redo"><Redo2 size={17} /></button>
+            <button type="button" className="tool-button" onClick={() => travelHistory(-1)} disabled={!canEditCanvas || historyState.index <= 0} aria-label="Undo" title="Undo"><Undo2 size={17} /></button>
+            <button type="button" className="tool-button" onClick={() => travelHistory(1)} disabled={!canEditCanvas || historyState.index >= historyState.length - 1} aria-label="Redo" title="Redo"><Redo2 size={17} /></button>
             <span className="toolbar-divider" />
-            <label className="color-control" title="Brush color"><input type="color" value={color} onChange={(event) => setColor(event.target.value)} aria-label="Brush color" /></label>
-            <input aria-label="Brush size" className="size-control" type="range" min="1" max="28" value={size} onChange={(event) => setSize(Number(event.target.value))} />
+            <label className={`color-control${canEditCanvas ? "" : " disabled"}`} title="Brush color"><input type="color" value={color} onChange={(event) => setColor(event.target.value)} aria-label="Brush color" disabled={!canEditCanvas} /></label>
+            <input aria-label="Brush size" className="size-control" type="range" min="1" max="28" value={size} onChange={(event) => setSize(Number(event.target.value))} disabled={!canEditCanvas} />
           </div>
           <div className="tool-group">
-            <label className="tool-button upload-tool" title="Import image">
-              <ImagePlus size={17} /><input type="file" accept="image/*" onChange={addImage} aria-label="Import image" />
+            <label className={`tool-button upload-tool${canEditCanvas ? "" : " disabled"}`} title="Import image">
+              <ImagePlus size={17} /><input type="file" accept="image/*" onChange={addImage} aria-label="Import image" disabled={!canEditCanvas} />
             </label>
             <span className="save-label">{artStatus}</span>
-            <button type="button" className="button button-dark button-small" onClick={saveArtwork} disabled={artBusy} aria-busy={artBusy}>
-              {artBusy ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />} {artBusy ? "Saving…" : "Save art"}
-            </button>
+            {canEditCanvas
+              ? <button type="button" className="button button-dark button-small" onClick={saveArtwork} disabled={artBusy} aria-busy={artBusy}>
+                  {artBusy ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />} {artBusy ? "Saving…" : "Save art"}
+                </button>
+              : <span className="editor-readonly-label">View only</span>}
           </div>
         </div>
         <div className="canvas-stage">
@@ -221,16 +278,18 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
             className="drawing-canvas"
             width={760}
             height={1040}
-            aria-label="Drawing canvas"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onPointerLeave={onPointerUp}
+            aria-label={canEditCanvas ? "Drawing canvas" : "Drawing canvas, view only"}
+            onPointerDown={canEditCanvas ? onPointerDown : undefined}
+            onPointerMove={canEditCanvas ? onPointerMove : undefined}
+            onPointerUp={canEditCanvas ? onPointerUp : undefined}
+            onPointerCancel={canEditCanvas ? onPointerUp : undefined}
+            onPointerLeave={canEditCanvas ? onPointerUp : undefined}
+            onDragOver={canEditCanvas ? (event) => event.preventDefault() : undefined}
+            onDrop={canEditCanvas ? handleDialogueDrop : undefined}
           />
         </div>
       </section>
-      <aside className="writing-panel">
+      {canEditScript && <aside className="writing-panel">
         <div className="writing-panel-head">
           <span className="eyebrow">Page workspace</span>
           <h2>Words &amp; panels</h2>
@@ -244,9 +303,27 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
           <span>Dialogue &amp; captions</span>
           <textarea value={dialogue} onChange={(event) => changeText("dialogue", event.target.value)} onBlur={flushText} maxLength={12000} placeholder={"MIRA: We can't go back now.\n\n[The rain begins to fall.]"}/>
         </label>
+        {canEditCanvas && <div className="editor-dialogue-linker">
+          <strong>Script to canvas</strong>
+          <p>Drag a dialogue line onto the canvas to place it in a speech bubble.</p>
+          <div className="editor-dialogue-lines">
+            {dialogueLines.map((line, index) => (
+              <button
+                type="button"
+                key={`${index}-${line}`}
+                draggable
+                onDragStart={(event) => event.dataTransfer.setData("text/plain", line)}
+                onClick={() => placeDialogue(line)}
+                aria-label={`Add speech bubble: ${line}`}
+              >
+                {line}
+              </button>
+            ))}
+          </div>}
+        </div>
         <div className="editor-save-status"><span className={`status-dot ${textStatus === "All changes saved" ? "status-dot-green" : ""}`} />{textStatus}</div>
         <div className="editor-tip"><strong>Creator tip</strong><p>Keep dialogue concise. Let the artwork carry the emotion between panels.</p></div>
-      </aside>
+      </aside>}
     </div>
   );
 }

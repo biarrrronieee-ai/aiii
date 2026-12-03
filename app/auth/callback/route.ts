@@ -9,7 +9,8 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      const destination = next === "/settings" ? "/settings?recovery=1" : "/dashboard";
+      const inviteDestination = next && /^\/invite\/[A-Za-z0-9_-]{32,128}$/.test(next) ? next : null;
+      const destination = next === "/settings" ? "/settings?recovery=1" : inviteDestination ?? "/dashboard";
       return NextResponse.redirect(`${origin}${destination}`);
     }
     if (next === "/settings") {

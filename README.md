@@ -12,6 +12,7 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Reader bookmarks, automatic reading progress, creator profiles, and creator/story search
 - Private chapter previews, community reporting/blocking, and community guidelines
 - Creator connection requests, private direct messages, and activity notifications
+- A no-signup local studio sandbox, featured-chapter carousel, vertical reader preview, script-to-panel dialogue placement, script-only or canvas-only collaborators, private voice/video calls, scheduled chapter releases, and creator process artwork
 - In-app customer support requests with admin replies and email contact fallback
 - Immediate pending feedback on submissions and route changes
 - Admin overview, user search, suspend/reactivate controls, and privacy-limited activity history
@@ -37,8 +38,11 @@ You need a Supabase project before sign-up, saving, or publishing can work.
    - [`supabase/migrations/20261129000000_social_feed.sql`](./supabase/migrations/20261129000000_social_feed.sql) adds the public creator feed, likes, and comments.
    - [`supabase/migrations/20261129010000_creator_connections_messaging.sql`](./supabase/migrations/20261129010000_creator_connections_messaging.sql) adds creator connection requests, notifications, and private messages for accepted connections.
    - [`supabase/migrations/20261129020000_fix_connection_rls.sql`](./supabase/migrations/20261129020000_fix_connection_rls.sql) fixes connection-request and message inserts that were blocked by private profile row-level security. Run migrations once in this order; if earlier migrations are already installed, run only the remaining migrations.
-   - [`supabase/migrations/20261129030000_reader_creator_features.sql`](./supabase/migrations/20261129030000_reader_creator_features.sql) adds creator profiles, bookmarks, reading progress, block/report controls, and moderation access. Run it after the earlier migrations. Automatic scheduled publishing is not enabled yet.
+   - [`supabase/migrations/20261129030000_reader_creator_features.sql`](./supabase/migrations/20261129030000_reader_creator_features.sql) adds creator profiles, bookmarks, reading progress, block/report controls, and moderation access. Run it after the earlier migrations.
    - [`supabase/migrations/20261129040000_customer_support.sql`](./supabase/migrations/20261129040000_customer_support.sql) adds private support requests and row-level security for members and admins.
+   - [`supabase/migrations/20261203000000_creator_workflows.sql`](./supabase/migrations/20261203000000_creator_workflows.sql) adds project collaborators and one-time invite links, weekly release scheduling, and chapter process artwork. Run it after all previous migrations.
+   - [`supabase/migrations/20261203010000_collaborative_voice_video.sql`](./supabase/migrations/20261203010000_collaborative_voice_video.sql) adds private call signaling and protects script dialogue from canvas-only collaborators. Run it after the creator workflows migration.
+   After applying both migrations, open **Realtime → Settings** and disable **Allow public access**. Voice/video calls use private channels and require localhost or HTTPS plus microphone/camera permission.
 5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `http://localhost:3000`.
    - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.
@@ -81,9 +85,10 @@ The app is installable as a Progressive Web App (PWA) from its HTTPS deployment;
 ## Deploy to Vercel
 
 1. Push the project to a Git provider and import it into Vercel.
-2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, and `OPENAI_API_KEY` (for AI support) under Vercel project environment variables. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain, for example `https://studio.example.com`. Select the deployment environments you use, then redeploy after changing variables.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, and `OPENAI_API_KEY` (for AI support) under Vercel project environment variables. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain, for example `https://studio.example.com`. For scheduled releases, also add `SUPABASE_SERVICE_ROLE_KEY` (server-only) and a long random `CRON_SECRET`; never use a `NEXT_PUBLIC_` prefix for either secret. Select the deployment environments you use, then redeploy after changing variables.
 3. In Supabase Authentication → URL Configuration, set the production Site URL and allow-list `https://studio.example.com/auth/callback`. Add preview deployment callback URLs as needed.
-4. Deploy. Vercel detects the Next.js app and runs the production build.
+4. Confirm **Realtime → Settings → Allow public access** remains disabled so call rooms require their private-channel authorization policies.
+5. Deploy. Vercel detects the Next.js app and runs the production build. `vercel.json` runs scheduled publishing hourly; confirm your Vercel plan supports that cron frequency. The app publishes due chapters only when the scheduled time has passed and the project owner is active.
 
 ## Validation
 
@@ -97,4 +102,4 @@ Supabase Auth applies its configured authentication rate limits. Publishing is a
 
 ## Current MVP boundaries
 
-The drawing canvas supports a single raster layer per page and imports images onto that canvas; it is not a full illustration suite. Page layout templates, comments, payments, analytics, custom domains, and moderation workflows are not included. The app requires a configured Supabase project for account and creator routes.
+The drawing canvas supports a single raster layer per page and imports images onto that canvas; it is not a full illustration suite. The no-signup sandbox saves script text only in the current browser and does not upload or publish work. Calls are unrecorded peer-to-peer media; the other participant may see your network address, and networks that block direct WebRTC connections may need a TURN relay. Scheduled publishing requires the Supabase migration, Vercel cron support, `CRON_SECRET`, and a server-only service-role key. Comments, payments, analytics, and custom domains are not included. The app requires a configured Supabase project for account and creator routes.
