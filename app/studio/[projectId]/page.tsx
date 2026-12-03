@@ -97,7 +97,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
           <div className="studio-top-actions"><span className="autosave-indicator"><i />{isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : "Canvas collaborator"}</span><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
         </div>
         <div className="studio-workspace">
-          <aside className="chapter-sidebar">
+          <aside className="chapter-sidebar" id="chapter-navigation">
             <div className="chapter-sidebar-heading"><span className="eyebrow">Your story</span><h2>{project.title}</h2><p>{project.description || "A story in the making."}</p></div>
             <div className="chapter-list-head"><span>CHAPTERS</span><span>{ordered.length.toString().padStart(2, "0")}</span></div>
             <div className="chapter-list">
@@ -112,11 +112,29 @@ export default async function StudioPage({ params, searchParams }: Props) {
           </aside>
           <section className="studio-main">
             <div className="editor-heading"><div><span className="eyebrow">{project.title} <span className="heading-slash">/</span> CHAPTER {String(currentChapter.chapter_number).padStart(2, "0")}</span><h1>{currentChapter.title}<span className="title-edit-dot">.</span></h1></div><div className="editor-page-actions">{isOwner && <AddPageButton chapterId={currentChapter.id} projectId={project.id} />}<div className="editor-page-nav"><Link aria-disabled={!previous} className={`page-nav-button ${!previous ? "disabled" : ""}`} href={previous ? `/studio/${project.id}?page=${previous.id}` : "#"}><ChevronLeft size={16} /><span>Prev</span></Link><span className="page-number">{String(currentPageIndex + 1).padStart(2, "0")} <i>/</i> {String(currentChapter.pages.length).padStart(2, "0")}</span><Link aria-disabled={!next} className={`page-nav-button ${!next ? "disabled" : ""}`} href={next ? `/studio/${project.id}?page=${next.id}` : "#"}><span>Next</span><ChevronRight size={16} /></Link></div></div></div>
-            <PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} />
-            <ProjectCallRoom projectId={project.id} userId={user.id} displayName={displayName} />
-            {isOwner && <ProcessAssetManager projectId={project.id} chapterId={currentChapter.id} ownerId={user.id} />}
-            {isOwner && <div className="studio-owner-tools"><ProjectCollaborators projectId={project.id} collaborators={collaborators} /><ScheduleReleases projectId={project.id} chapters={ordered.map(({ id, chapter_number, title, status, scheduled_at }) => ({ id, chapter_number, title, status, scheduled_at }))} /></div>}
-            <div className="studio-footer-bar"><div><i className="status-dot status-dot-green" />{isOwner ? "Page saved to your private workspace" : "Changes are saved to the shared project"}</div><div className="publish-actions"><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}${currentChapter.status === "published" ? "" : "?preview=1"}`} target="_blank">Preview chapter ↗</Link><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}?preview=1&layout=mobile`} target="_blank"><Smartphone size={13} /> Vertical preview</Link>{isOwner && <PublishButton chapterId={currentChapter.id} published={currentChapter.status === "published"} />}</div></div>
+            <nav className="studio-feature-nav" aria-label="Workspace features">
+              <a href="#chapter-navigation">Chapters</a>
+              <a href="#page-editor">Page editor</a>
+              <a href="#call-room">Voice &amp; video</a>
+              {isOwner && <>
+                <a href="#process-assets">Process artwork</a>
+                <a href="#collaborators">Collaborators</a>
+                <a href="#release-schedule">Release schedule</a>
+              </>}
+              <a href="#publish-controls">Preview &amp; publish</a>
+            </nav>
+            <div className="studio-feature-anchor" id="page-editor">
+              <PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} />
+            </div>
+            <div className="studio-feature-anchor" id="call-room">
+              <ProjectCallRoom projectId={project.id} userId={user.id} displayName={displayName} />
+            </div>
+            {isOwner && <div className="studio-feature-anchor" id="process-assets"><ProcessAssetManager projectId={project.id} chapterId={currentChapter.id} ownerId={user.id} /></div>}
+            {isOwner && <div className="studio-owner-tools">
+              <div className="studio-feature-anchor" id="collaborators"><ProjectCollaborators projectId={project.id} collaborators={collaborators} /></div>
+              <div className="studio-feature-anchor" id="release-schedule"><ScheduleReleases projectId={project.id} chapters={ordered.map(({ id, chapter_number, title, status, scheduled_at }) => ({ id, chapter_number, title, status, scheduled_at }))} /></div>
+            </div>}
+            <div className="studio-footer-bar studio-feature-anchor" id="publish-controls"><div><i className="status-dot status-dot-green" />{isOwner ? "Page saved to your private workspace" : "Changes are saved to the shared project"}</div><div className="publish-actions"><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}${currentChapter.status === "published" ? "" : "?preview=1"}`} target="_blank">Preview chapter ↗</Link><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}?preview=1&layout=mobile`} target="_blank"><Smartphone size={13} /> Vertical preview</Link>{isOwner && <PublishButton chapterId={currentChapter.id} published={currentChapter.status === "published"} />}</div></div>
           </section>
         </div>
       </main>

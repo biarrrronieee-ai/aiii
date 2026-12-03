@@ -55,11 +55,21 @@ async function loadFeaturedChapters(): Promise<FeaturedChapter[]> {
   }));
 }
 
+async function loadCurrentUser() {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) throw new Error("Unable to load your account session.");
+  return user;
+}
+
 export default async function HomePage() {
-  const featuredChapters = await loadFeaturedChapters();
+  const [featuredChapters, user] = await Promise.all([loadFeaturedChapters(), loadCurrentUser()]);
+  const workspaceHref = user ? "/dashboard" : "/signup";
+  const workspaceLabel = user ? "Open workspace" : "Create account";
   return (
     <main>
-      <SiteHeader />
+      <SiteHeader currentUser={user} />
       <section className="hero-section">
         <div className="hero-copy">
           <div className="hero-kicker"><span className="kicker-star">✳</span> CREATOR WORKSPACE</div>
@@ -67,7 +77,7 @@ export default async function HomePage() {
           <p className="hero-description">Plan stories, sketch pages, and publish chapters in one focused studio built for independent manga and manhwa creators.</p>
           <div className="hero-ctas">
             <Link href="/try-studio" className="button button-quiet button-large">Try without signing up <ArrowRight size={17} /></Link>
-            <Link href="/signup" className="button button-dark button-large">Create account <ArrowUpRight size={17} /></Link>
+            <Link href={workspaceHref} className="button button-dark button-large">{workspaceLabel} <ArrowUpRight size={17} /></Link>
           </div>
           <div className="hero-proof"><p>Explore the editor, arrange panels, and preview a chapter.<br /><b>Your sandbox work stays in this browser.</b></p></div>
         </div>
@@ -98,7 +108,7 @@ export default async function HomePage() {
           <div className="featured-empty">
             <span className="featured-empty-mark"><BookOpen size={22} /></span>
             <div><strong>New stories are on their way.</strong><p>Browse the creator directory, or start a project and share your first chapter.</p></div>
-            <Link className="button button-dark" href="/signup">Create account <ArrowUpRight size={15} /></Link>
+            <Link className="button button-dark" href={workspaceHref}>{workspaceLabel} <ArrowUpRight size={15} /></Link>
           </div>
         )}
       </section>
@@ -106,7 +116,7 @@ export default async function HomePage() {
         <div className="closing-orbit">✳</div>
         <span className="eyebrow">Start a new project</span>
         <h2>Create your next<br /><em>chapter today.</em></h2>
-        <Link href="/signup" className="button button-dark button-large">Create account <ArrowUpRight size={17} /></Link>
+        <Link href={workspaceHref} className="button button-dark button-large">{workspaceLabel} <ArrowUpRight size={17} /></Link>
       </section>
       <footer className="site-footer"><Link href="/" className="brand"><span className="brand-mark"><PenLine size={15} /></span>MangaManhwa<span className="brand-light"> Studio</span></Link><span>Made for stories still finding their shape.</span><Link href="/community-guidelines">Community guidelines</Link><span>© 2026 MangaManhwa Studio</span></footer>
     </main>
