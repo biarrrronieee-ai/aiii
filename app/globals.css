@@ -68,6 +68,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .hero-proof p { margin: 0; color: #928d86; font-size: 9px; line-height: 1.7; }
 .hero-proof b { color: #615d57; font-weight: 600; }
 .hero-preview { min-width: 0; }
+.hero-workspace-card { min-height: 370px; padding: clamp(24px, 4vw, 42px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 15px; border: 1px solid #e2e4e9; border-radius: 14px; background: radial-gradient(ellipse at 90% 15%, #f0dfd5 0, transparent 38%), #f7f6f2; box-shadow: 0 20px 55px rgba(37,39,45,.08); }
+.hero-workspace-card h2 { max-width: 430px; margin: 0; color: #292a2e; font: 400 clamp(27px, 3.2vw, 40px)/1.14 var(--font-display), Georgia, serif; }
+.hero-workspace-card p { max-width: 390px; margin: 0 0 5px; color: #79756f; font-size: 11px; line-height: 1.8; }
 .try-studio { overflow: hidden; border: 1px solid #e2e4e9; border-radius: 14px; background: #fff; box-shadow: 0 20px 55px rgba(37,39,45,.11); }
 .try-studio-header { min-height: 54px; padding: 11px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #eceef1; }
 .try-studio-status { display: inline-flex; align-items: center; gap: 7px; color: #6b7770; font-size: 8px; font-weight: 750; letter-spacing: 1.1px; }
@@ -558,7 +561,7 @@ button.feed-action.active { color: #c95a42; background: #fff4f1; }
 .editor-heading { margin-bottom: 17px; display: flex; align-items: end; justify-content: space-between; gap: 15px; }
 .editor-heading h1 { margin: 6px 0 0; font: 29px var(--font-display), Georgia, serif; }
 .editor-heading .eyebrow { font-size: 8px; }
-.studio-feature-nav { margin: 0 0 15px; padding: 4px; display: flex; gap: 4px; overflow-x: auto; border: 1px solid #e8e5df; border-radius: 6px; background: #f7f6f2; scrollbar-width: thin; }
+.studio-feature-nav { margin: 0 0 15px; padding: 4px; display: flex; flex-wrap: wrap; gap: 4px; border: 1px solid #e8e5df; border-radius: 6px; background: #f7f6f2; }
 .studio-feature-nav a { min-height: 32px; padding: 0 10px; display: flex; flex: 0 0 auto; align-items: center; border-radius: 4px; color: #706b64; font-size: 9px; font-weight: 600; white-space: nowrap; }
 .studio-feature-nav a:hover, .studio-feature-nav a:focus-visible { background: #fff; color: #373430; }
 .studio-feature-nav a:focus-visible { outline: 2px solid #c8755a; outline-offset: 1px; }
@@ -891,6 +894,8 @@ button.feed-action.active { color: #c95a42; background: #fff4f1; }
   .hero-description { max-width: 470px; }
   .hero-proof { margin-top: 27px; }
   .hero-preview { margin-top: 25px; }
+  .hero-workspace-card { min-height: 220px; padding: 24px; }
+  .hero-workspace-card h2 { font-size: 30px; }
   .try-studio-workspace { grid-template-columns: 1fr; }
   .try-studio-tools { border-right: 0; border-bottom: 1px solid #eceef1; }
   .try-studio-compact .try-studio-workspace { grid-template-columns: 1fr; }
@@ -962,6 +967,8 @@ button.feed-action.active { color: #c95a42; background: #fff4f1; }
   .add-chapter-control { flex: 0 0 auto; margin: 0; }
   .add-chapter-control .button { width: auto; }
   .studio-main { padding: 20px 13px 18px; }
+  .studio-feature-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studio-feature-nav a { justify-content: center; padding: 0 6px; text-align: center; white-space: normal; }
   .editor-heading { align-items: center; }
   .editor-heading h1 { font-size: 24px; }
   .editor-page-nav { gap: 5px; }
@@ -980,7 +987,12 @@ button.feed-action.active { color: #c95a42; background: #fff4f1; }
   .writing-panel { position: static; }
   .writing-panel-head { padding-bottom: 10px; margin-bottom: 10px; }
   .editor-field textarea, .dialogue-field textarea { height: 100px; }
-  .studio-footer-bar > div { max-width: 50%; line-height: 1.5; }
+  .studio-footer-bar { align-items: stretch; flex-direction: column; }
+  .studio-footer-bar > div { width: 100%; max-width: none; line-height: 1.5; }
+  .studio-footer-bar .publish-actions { flex-wrap: wrap; }
+  .studio-footer-bar .publish-actions > .button, .studio-footer-bar .publish-control { flex: 1 1 125px; }
+  .studio-footer-bar .publish-control > .button { width: 100%; justify-content: center; }
+  .studio-main:has(.project-call-dock) { padding-bottom: 88px; }
   .settings-page { padding: 40px 19px; }
   .forgot-page { min-height: calc(100vh - 66px); }
   .settings-card { padding: 18px; }

@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Layers3, PenLine } from "lucide-rea
 import { SiteHeader } from "@/components/site-header";
 import { FeaturedChaptersCarousel, type FeaturedChapter } from "@/components/featured-chapters-carousel";
 import { TryStudioSandbox } from "@/components/try-studio-sandbox";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/utils";
 
 const steps = [
@@ -57,16 +57,15 @@ async function loadFeaturedChapters(): Promise<FeaturedChapter[]> {
 
 async function loadCurrentUser() {
   if (!isSupabaseConfigured()) return null;
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error) throw new Error("Unable to load your account session.");
-  return user;
+  return getCurrentUser();
 }
 
 export default async function HomePage() {
   const [featuredChapters, user] = await Promise.all([loadFeaturedChapters(), loadCurrentUser()]);
   const workspaceHref = user ? "/dashboard" : "/signup";
   const workspaceLabel = user ? "Open workspace" : "Create account";
+  const demoHref = user ? "/feed" : "/try-studio";
+  const demoLabel = user ? "Explore published stories" : "Try without signing up";
   return (
     <main>
       <SiteHeader currentUser={user} />
@@ -76,14 +75,14 @@ export default async function HomePage() {
           <h1>From first IDEA<br />to <em>finished chapter.</em></h1>
           <p className="hero-description">Plan stories, sketch pages, and publish chapters in one focused studio built for independent manga and manhwa creators.</p>
           <div className="hero-ctas">
-            <Link href="/try-studio" className="button button-quiet button-large">Try without signing up <ArrowRight size={17} /></Link>
+            <Link href={demoHref} className="button button-quiet button-large">{demoLabel} <ArrowRight size={17} /></Link>
             <Link href={workspaceHref} className="button button-dark button-large">{workspaceLabel} <ArrowUpRight size={17} /></Link>
           </div>
-          <div className="hero-proof"><p>Explore the editor, arrange panels, and preview a chapter.<br /><b>Your sandbox work stays in this browser.</b></p></div>
+          <div className="hero-proof"><p>{user ? <>Return to your projects and continue creating.<br /><b>Your work stays private until you publish.</b></> : <>Explore the editor, arrange panels, and preview a chapter.<br /><b>Your sandbox work stays in this browser.</b></>}</p></div>
         </div>
-        <div className="hero-preview" aria-label="Interactive preview of the creator studio">
-          <TryStudioSandbox compact />
-        </div>
+        {user
+          ? <div className="hero-preview"><div className="hero-workspace-card"><span className="eyebrow">YOUR CREATOR WORKSPACE</span><h2>Pick up where your story left off.</h2><p>Your projects, scripts, artwork, and publishing tools are ready in one place.</p><Link className="button button-dark" href="/dashboard">Go to your projects <ArrowRight size={16} /></Link></div></div>
+          : <div className="hero-preview" aria-label="Interactive preview of the creator studio"><TryStudioSandbox compact /></div>}
       </section>
       <div className="ticker" aria-label="Studio features"><div className="ticker-track"><span>WRITE WITH INTENTION</span><i>✳</i><span>DRAW YOUR OWN WORLD</span><i>✳</i><span>PUBLISH AT YOUR PACE</span><i>✳</i><span>WRITE WITH INTENTION</span><i>✳</i><span>DRAW YOUR OWN WORLD</span><i>✳</i><span>PUBLISH AT YOUR PACE</span></div></div>
       <section className="intro-section" id="features">
@@ -95,7 +94,7 @@ export default async function HomePage() {
           <article className="step-card" key={number}>
             <div className="step-top"><span>{number} / 03</span><Icon size={20} strokeWidth={1.6} /></div>
             <h3>{title}</h3><p>{text}</p>
-            <Link className="step-preview-link" href="/try-studio">Try this in the studio <ArrowRight size={14} /></Link>
+            <Link className="step-preview-link" href={demoHref}>{user ? "Explore published stories" : "Try this in the studio"} <ArrowRight size={14} /></Link>
           </article>
         ))}
       </section>

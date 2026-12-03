@@ -31,3 +31,12 @@ export async function createClient() {
     },
   });
 }
+
+export async function getCurrentUser() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error && error.name !== "AuthSessionMissingError") {
+    throw new Error("Unable to load your account session.");
+  }
+  return user;
+}
