@@ -1,29 +1,43 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, BookOpen, LifeBuoy, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, LifeBuoy, Mail, ShieldCheck } from "lucide-react";
 import { createSupportRequest } from "@/app/actions";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { Notice } from "@/components/notice";
 import { SupportAssistant } from "@/components/support-assistant";
 import { SupportCenterTabs } from "@/components/support-center-tabs";
 import { SiteHeader } from "@/components/site-header";
+import { BilingualCopy } from "@/components/bilingual-copy";
+import { InstallAppButton } from "@/components/install-app-button";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const categories = ["Account access", "Creator tools", "Publishing", "Reader experience", "Safety or reporting", "Other"];
+const categories = [
+  { value: "Account access", filipino: "Pag-access sa account" },
+  { value: "Creator tools", filipino: "Mga tool para sa creator" },
+  { value: "Publishing", filipino: "Pag-publish" },
+  { value: "Reader experience", filipino: "Karanasan sa pagbabasa" },
+  { value: "Safety or reporting", filipino: "Kaligtasan o pag-uulat" },
+  { value: "Other", filipino: "Iba pa" },
+];
 
 function SupportContactCard({ canSignIn }: { canSignIn: boolean }) {
   return (
     <section className="support-card">
       <LifeBuoy size={25} aria-hidden="true" />
-      <span className="eyebrow">Customer care</span>
-      <h1>How can we help?</h1>
-      <p>{canSignIn ? "Sign in to send a private support request and follow replies here. You can also email us directly." : "In-app support is temporarily unavailable. Please email our customer service team."}</p>
+      <span className="eyebrow">CUSTOMER CARE · SERBISYO SA CUSTOMER</span>
+      <h1><BilingualCopy english="How can we help?" filipino="Paano kami makakatulong?" /></h1>
+      <p>{canSignIn
+        ? <BilingualCopy english="Sign in to contact our team." filipino="Mag-sign in para makipag-ugnayan sa aming team." />
+        : <BilingualCopy english="Support is unavailable. Please email us." filipino="Hindi available ang support. I-email kami." />}</p>
       <div className="support-actions">
-        {canSignIn && <Link className="button button-dark" href="/login?message=Sign%20in%20to%20send%20a%20support%20request">Sign in to contact us</Link>}
-        <a className="button button-quiet" href="mailto:biarrrronieee@gmail.com">Email customer service</a>
+        {canSignIn && <Link className="button button-dark" href="/login?message=Sign%20in%20to%20send%20a%20support%20request"><BilingualCopy english="Sign in to contact us" filipino="Mag-sign in para makipag-ugnayan" /></Link>}
+        <a className="button button-quiet" href="mailto:biarrrronieee@gmail.com"><BilingualCopy english="Email customer service" filipino="I-email ang customer service" /></a>
+      </div>
+      <div className="support-install-prompt">
+        <InstallAppButton />
       </div>
     </section>
   );
@@ -35,7 +49,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
     return (
       <>
         <SiteHeader showSupportLink={false} />
-        <main className="support-page"><SupportContactCard canSignIn={false} /></main>
+        <main className="support-page"><div className="support-contact-fallback"><SupportContactCard canSignIn={false} /></div></main>
       </>
     );
   }
@@ -46,12 +60,6 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <>
         <SiteHeader showSupportLink={false} />
         <main className="support-page">
-          <div className="support-hero">
-            <span className="support-hero-icon"><LifeBuoy size={19} aria-hidden="true" /></span>
-            <span className="eyebrow">CUSTOMER CARE</span>
-            <h1>Here to help you <span>create.</span></h1>
-            <p>Get quick answers from our AI assistant, or reach out to our team for personal support.</p>
-          </div>
           <SupportContactCard canSignIn />
         </main>
       </>
@@ -72,62 +80,47 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       <main className="support-page">
         <header className="support-heading">
           <span className="support-hero-icon"><LifeBuoy size={19} aria-hidden="true" /></span>
-          <span className="eyebrow">CUSTOMER CARE</span>
-          <h1>Here to help you <span>create.</span></h1>
-          <p>Get a quick answer or talk to a real person. We’re here to help you make the most of Studio.</p>
+          <span className="eyebrow">CUSTOMER CARE · SERBISYO SA CUSTOMER</span>
+          <h1><BilingualCopy english="Here to help you create." filipino="Nandito kami para tulungan kang lumikha." /></h1>
+          <div className="support-install-prompt">
+            <InstallAppButton />
+          </div>
         </header>
-        <Notice error={error} message={sent ? "Your request was sent. We’ll reply here as soon as we can." : undefined} />
+        <Notice error={error} message={sent ? "Request sent. We’ll reply here. / Naipadala na. Dito kami sasagot." : undefined} />
         <SupportCenterTabs
           chat={<SupportAssistant enabled={Boolean(process.env.OPENAI_API_KEY)} />}
           contact={(
-            <div className="support-workspace">
-              <div className="support-primary">
-                <section className="support-card support-request-card" id="support-request">
-                  <div className="support-card-heading">
-                    <span className="support-secondary-icon"><Mail size={17} aria-hidden="true" /></span>
-                    <div><span className="eyebrow">HUMAN SUPPORT</span><h2>Send us a message</h2></div>
-                  </div>
-                  <p>Our team will follow up here. For immediate account access, you can also <a href="mailto:biarrrronieee@gmail.com">email customer service</a>.</p>
-                  <form action={createSupportRequest} className="form-stack">
-                    <label className="field"><span>What do you need help with?</span>
-                      <select name="category" defaultValue="Other">{categories.map((category) => <option key={category}>{category}</option>)}</select>
-                    </label>
-                    <label className="field"><span>Subject</span><input name="subject" required minLength={3} maxLength={120} placeholder="A short summary" /></label>
-                    <label className="field"><span>Tell us more</span><textarea name="message" rows={5} required minLength={10} maxLength={5000} placeholder="Describe what happened and what you need help with." /></label>
-                    <PendingSubmitButton className="button button-dark" pendingLabel="Sending request…">Send private request <ArrowRight size={15} /></PendingSubmitButton>
-                  </form>
-                  <div className="support-privacy-note"><ShieldCheck size={15} aria-hidden="true" /><span>Your request is private and visible only to you and our support team.</span></div>
-                </section>
+            <section className="support-card support-request-card" id="support-request">
+              <div className="support-card-heading">
+                <span className="support-secondary-icon"><Mail size={17} aria-hidden="true" /></span>
+                <div><span className="eyebrow">HUMAN SUPPORT · TAONG KATULONG</span><h2><BilingualCopy english="Send us a message" filipino="Magpadala ng mensahe" /></h2></div>
               </div>
-              <aside className="support-sidebar">
-                <section className="support-info-card">
-                  <span className="support-secondary-icon"><BookOpen size={17} aria-hidden="true" /></span>
-                  <span className="eyebrow">QUICK HELP</span>
-                  <h2>Good to know</h2>
-                  <ul>
-                    <li><span>01</span><p>AI chat is great for general how-to questions.</p></li>
-                    <li><span>02</span><p>Account-specific issues are best handled by our team.</p></li>
-                    <li><span>03</span><p>Track every request and reply in your support history.</p></li>
-                  </ul>
-                </section>
-                <a className="support-email-card" href="mailto:biarrrronieee@gmail.com"><span><Mail size={16} aria-hidden="true" /></span><span><strong>Prefer email?</strong><small>biarrrronieee@gmail.com</small></span><ArrowRight size={15} aria-hidden="true" /></a>
-              </aside>
-            </div>
+              <p><BilingualCopy english="We’ll reply to your request here." filipino="Dito kami sasagot sa request mo." /> <a href="mailto:biarrrronieee@gmail.com">biarrrronieee@gmail.com</a></p>
+              <form action={createSupportRequest} className="form-stack">
+                <label className="field"><span><BilingualCopy english="What do you need help with?" filipino="Ano ang maitutulong namin?" /></span>
+                  <select name="category" defaultValue="Other">{categories.map((category) => <option key={category.value} value={category.value}>{category.value} · {category.filipino}</option>)}</select>
+                </label>
+                <label className="field"><span><BilingualCopy english="Subject" filipino="Paksa" /></span><input name="subject" required minLength={3} maxLength={120} placeholder="Summary / Buod" /></label>
+                <label className="field"><span><BilingualCopy english="Message" filipino="Mensahe" /></span><textarea name="message" rows={5} required minLength={10} maxLength={5000} placeholder="Describe the issue / Ilarawan ang problema" /></label>
+                <PendingSubmitButton className="button button-dark" pendingLabel="Sending… / Ipinapadala…"><BilingualCopy english="Send request" filipino="Ipadala ang request" /> <ArrowRight size={15} /></PendingSubmitButton>
+              </form>
+              <div className="support-privacy-note"><ShieldCheck size={15} aria-hidden="true" /><span><BilingualCopy english="Private to you and our support team." filipino="Ikaw at ang aming support team lang ang makakakita nito." /></span></div>
+            </section>
           )}
           history={(
             <section className="support-history">
-              <div className="support-section-heading"><div><span className="eyebrow">YOUR REQUESTS</span><h2>Support history</h2></div><span>{requests.length} shown</span></div>
+              <div className="support-section-heading"><h2><BilingualCopy english="Your requests" filipino="Mga request mo" /></h2><span>{requests.length}</span></div>
               {requests.length ? requests.map((request) => (
                 <article className="support-request" key={request.id}>
                   <div className="support-request-heading">
-                    <div><span className="eyebrow">{request.category}</span><h3>{request.subject}</h3></div>
-                    <span className={`support-status ${request.status}`}>{request.status === "answered" ? "Answered" : "Open"}</span>
+                    <div><span className="eyebrow">{categories.find((category) => category.value === request.category)?.filipino ?? request.category}</span><h3>{request.subject}</h3></div>
+                    <span className={`support-status ${request.status}`}>{request.status === "answered" ? "Answered · Nasagot" : "Open · Bukas"}</span>
                   </div>
                   <p className="support-message">{request.message}</p>
-                  <small>Submitted {new Date(request.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>
-                  {request.reply && <div className="support-reply"><strong>Support team reply</strong><p>{request.reply}</p>{request.answered_at && <small>{new Date(request.answered_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>}</div>}
+                  <small>Submitted · Naipadala {new Date(request.created_at).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}</small>
+                  {request.reply && <div className="support-reply"><strong>Support team reply · Sagot ng support team</strong><p>{request.reply}</p>{request.answered_at && <small>{new Date(request.answered_at).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" })}</small>}</div>}
                 </article>
-              )) : <p className="support-empty">You haven’t sent a support request yet.</p>}
+              )) : <p className="support-empty">You haven’t sent a support request yet. / Wala ka pang naipapadalang support request.</p>}
             </section>
           )}
         />

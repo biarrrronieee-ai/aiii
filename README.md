@@ -71,14 +71,17 @@ If sign-up or login says Supabase is not configured, check that `.env.local` is 
 Admin authorization checks the server-side `app_metadata.role` claim and the database `is_admin()` function. Do not assign roles through user-editable metadata. Admins can see account details, published-content totals, minimal activity events, and support requests members submit for help; private scripts and unpublished artwork are intentionally excluded.
 
 ## Customer support
-Signed-in members can use the AI support chat for general product questions, submit a private request at `/support`, and view the admin team's reply there. Admins review and reply to open requests from the Admin dashboard. Visitors can contact customer service at [biarrrronieee@gmail.com](mailto:biarrrronieee@gmail.com). Replies are shown in the app; the system does not send reply emails.
+Signed-in members can use the bilingual English/Filipino AI support chat for general product questions, submit a private request at `/support`, and view the admin team's reply there. The support page keeps AI chat, human contact, and request history in separate tabs. Admins review and reply to open requests from the Admin dashboard. Visitors can contact customer service at [biarrrronieee@gmail.com](mailto:biarrrronieee@gmail.com). Replies are shown in the app; the system does not send reply emails.
 
 To enable the AI assistant, set `OPENAI_API_KEY` to a server-side OpenAI API key and optionally set `SUPPORT_AI_MODEL` (defaults to `gpt-4o-mini`). Never expose the API key with a `NEXT_PUBLIC_` variable. Chat messages are sent to OpenAI to generate a reply and are not saved as support requests; users should not include passwords or sensitive information. If the assistant is not configured or cannot answer, members can use the private human-support request form.
+
+## Install on Android
+The app is installable as a Progressive Web App (PWA) from its HTTPS deployment; it is not an APK or a Play Store app. Open the Support page in Chrome on Android and use the **Install app** button, or open Chrome's `⋮` menu and choose **Install app** or **Add to Home screen**. The PWA caches a small bilingual offline notice only; account features, stories, and support chat still need an internet connection.
 
 ## Deploy to Vercel
 
 1. Push the project to a Git provider and import it into Vercel.
-2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL` under Vercel project environment variables. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain, for example `https://studio.example.com`.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, and `OPENAI_API_KEY` (for AI support) under Vercel project environment variables. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain, for example `https://studio.example.com`. Select the deployment environments you use, then redeploy after changing variables.
 3. In Supabase Authentication → URL Configuration, set the production Site URL and allow-list `https://studio.example.com/auth/callback`. Add preview deployment callback URLs as needed.
 4. Deploy. Vercel detects the Next.js app and runs the production build.
 

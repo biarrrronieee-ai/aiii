@@ -507,18 +507,18 @@ export async function createSupportRequest(formData: FormData) {
   const message = String(formData.get("message") ?? "").trim();
   const validCategories = ["Account access", "Creator tools", "Publishing", "Reader experience", "Safety or reporting", "Other"];
   if (!validCategories.includes(category) || subject.length < 3 || subject.length > 120 || message.length < 10 || message.length > 5000) {
-    redirect("/support?error=Check%20the%20category%2C%20subject%2C%20and%20message%20length");
+    redirect(`/support?error=${encodeURIComponent("Check the category, subject, and message length. / Suriin ang kategorya, paksa, at haba ng mensahe.")}`);
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?message=Sign%20in%20to%20send%20a%20support%20request");
+  if (!user) redirect(`/login?message=${encodeURIComponent("Sign in to send a support request. / Mag-sign in para makapagpadala ng support request.")}`);
   const { error } = await supabase.from("support_requests").insert({
     user_id: user.id,
     category,
     subject,
     message,
   });
-  if (error) redirect("/support?error=Unable%20to%20send%20your%20request.%20Please%20try%20again.");
+  if (error) redirect(`/support?error=${encodeURIComponent("Unable to send your request. Please try again. / Hindi naipadala ang request. Subukan muli.")}`);
   redirect("/support?sent=1");
 }
 

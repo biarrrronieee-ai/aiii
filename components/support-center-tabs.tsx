@@ -4,9 +4,9 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Bot, ClipboardList, LifeBuoy } from "lucide-react";
 
 const panels = [
-  { id: "chat", label: "AI chat", icon: Bot },
-  { id: "contact", label: "Contact support", icon: LifeBuoy },
-  { id: "history", label: "Request history", icon: ClipboardList },
+  { id: "chat", label: "AI chat", filipino: "Kausap ang AI", icon: Bot },
+  { id: "contact", label: "Contact support", filipino: "Makipag-ugnayan", icon: LifeBuoy },
+  { id: "history", label: "Request history", filipino: "Kasaysayan", icon: ClipboardList },
 ] as const;
 
 type PanelId = (typeof panels)[number]["id"];
@@ -40,8 +40,8 @@ export function SupportCenterTabs({
 
   return (
     <section className="support-center">
-      <div className="support-tabs" role="tablist" aria-label="Support options">
-        {panels.map(({ id, label, icon: Icon }, index) => (
+      <div className="support-tabs" role="tablist" aria-label="Support options · Mga opsyon sa suporta">
+        {panels.map(({ id, label, filipino, icon: Icon }, index) => (
           <button
             aria-controls="support-tab-panel"
             aria-selected={activePanel === id}
@@ -56,7 +56,7 @@ export function SupportCenterTabs({
             type="button"
           >
             <Icon size={16} aria-hidden="true" />
-            {label}
+            <span className="support-tab-label"><span>{label}</span><small lang="fil">{filipino}</small></span>
           </button>
         ))}
       </div>
