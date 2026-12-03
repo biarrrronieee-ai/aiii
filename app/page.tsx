@@ -63,7 +63,7 @@ export default async function HomePage() {
       <section className="hero-section">
         <div className="hero-copy">
           <div className="hero-kicker"><span className="kicker-star">✳</span> CREATOR WORKSPACE</div>
-          <h1>From first idea<br />to <em>finished chapter.</em></h1>
+          <h1>From first IDEA<br />to <em>finished chapter.</em></h1>
           <p className="hero-description">Plan stories, sketch pages, and publish chapters in one focused studio built for independent manga and manhwa creators.</p>
           <div className="hero-ctas">
             <Link href="/try-studio" className="button button-quiet button-large">Try without signing up <ArrowRight size={17} /></Link>
