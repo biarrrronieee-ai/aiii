@@ -60,7 +60,7 @@ export default async function CreatorsPage({ searchParams }: { searchParams: Pro
         <form className="directory-search" action="/creators" role="search">
           <Search size={18} aria-hidden />
           <input type="search" name="q" defaultValue={query} maxLength={80} placeholder="Search creator names" aria-label="Search creator names" />
-          <button type="submit" className="button button-dark">Search</button>
+          <button type="submit" className="button button-dark"><Search size={14} aria-hidden="true" />Search</button>
         </form>
         <p className="directory-result-count">{visibleCreators.length} creator{visibleCreators.length === 1 ? "" : "s"} found</p>
         {visibleCreators.length ? (

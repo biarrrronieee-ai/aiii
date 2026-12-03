@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, X } from "lucide-react";
+import { Check, Download, X } from "lucide-react";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -94,7 +94,7 @@ export function InstallAppButton() {
         <p lang="fil">Sa Android, buksan ang site na ito sa Chrome, i-tap ang <strong>⋮ Menu</strong>, at piliin ang <strong>Install app</strong> o <strong>Add to Home screen</strong>.</p>
         <small>This installs the web app; it isn’t an APK or a Play Store download. / Web app ito, hindi APK o download mula sa Play Store.</small>
         <button className="button button-dark install-dialog-done" onClick={() => dialogRef.current?.close()} type="button">
-          Got it · Naiintindihan ko
+          <Check size={15} aria-hidden="true" />Got it · Naiintindihan ko
         </button>
       </dialog>
     </>

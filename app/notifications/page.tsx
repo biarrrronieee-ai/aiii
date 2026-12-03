@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Bell, Heart, MessageCircle, UserRoundPlus } from "lucide-react";
+import { ArrowUpRight, Bell, Check, Heart, MessageCircle, UserRoundPlus, X } from "lucide-react";
 import { markNotificationsRead, respondToCreatorConnection } from "@/app/actions";
 import { Notice } from "@/components/notice";
 import { SiteHeader } from "@/components/site-header";
@@ -57,7 +57,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       <main className="social-page">
         <header className="social-page-heading">
           <div><span className="eyebrow">Updates</span><h1>Notifications</h1><p>Likes, comments, creator connections, and messages.</p></div>
-          {unreadCount > 0 && <form action={markNotificationsRead}><PendingSubmitButton className="button button-quiet" pendingLabel="Marking read…">Mark all as read</PendingSubmitButton></form>}
+          {unreadCount > 0 && <form action={markNotificationsRead}><PendingSubmitButton className="button button-quiet" pendingLabel="Marking read…"><Check size={15} aria-hidden="true" />Mark all as read</PendingSubmitButton></form>}
         </header>
         {error && <Notice error={error} />}
         {notifications?.length ? (
@@ -92,13 +92,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                           <input type="hidden" name="connection_low" value={request.user_low} />
                           <input type="hidden" name="connection_high" value={request.user_high} />
                           <input type="hidden" name="response" value="accepted" />
-                          <PendingSubmitButton className="button button-dark button-small" pendingLabel="Accepting…">Accept</PendingSubmitButton>
+                          <PendingSubmitButton className="button button-dark button-small" pendingLabel="Accepting…"><Check size={14} aria-hidden="true" />Accept</PendingSubmitButton>
                         </form>
                         <form action={respondToCreatorConnection}>
                           <input type="hidden" name="connection_low" value={request.user_low} />
                           <input type="hidden" name="connection_high" value={request.user_high} />
                           <input type="hidden" name="response" value="declined" />
-                          <PendingSubmitButton className="button button-quiet button-small" pendingLabel="Declining…">Decline</PendingSubmitButton>
+                          <PendingSubmitButton className="button button-quiet button-small" pendingLabel="Declining…"><X size={14} aria-hidden="true" />Decline</PendingSubmitButton>
                         </form>
                       </div>
                     )}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, BookOpen, Layers3, Users } from "lucide-react";
+import { Activity, BookOpen, Layers3, Search, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { AdminUserRow } from "@/components/admin-user-row";
@@ -78,7 +78,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div className="admin-content-grid">
           <section className="admin-panel">
             <div className="admin-panel-heading"><div><span className="eyebrow">Community</span><h2>Accounts</h2></div><span className="project-count">LATEST 50</span></div>
-            <form className="search-form" action="/admin"><input name="q" defaultValue={query} placeholder="Search name or email" aria-label="Search users" /><button className="button button-dark button-small" type="submit">Search</button>{query && <Link href="/admin" className="clear-search">Clear</Link>}</form>
+            <form className="search-form" action="/admin"><input name="q" defaultValue={query} placeholder="Search name or email" aria-label="Search users" /><button className="button button-dark button-small" type="submit"><Search size={14} aria-hidden="true" />Search</button>{query && <Link href="/admin" className="clear-search">Clear</Link>}</form>
             <div className="table-scroll"><table className="admin-table"><thead><tr><th>MEMBER</th><th>JOINED</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>
               {profilesResult.data?.map((profile) => <AdminUserRow key={profile.id} userId={profile.id} name={profile.display_name} email={profile.email} createdAt={profile.created_at} suspended={profile.is_suspended} />)}
               {!profilesResult.data?.length && <tr><td colSpan={4} className="table-empty">No members match that search.</td></tr>}

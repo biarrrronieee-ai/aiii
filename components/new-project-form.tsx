@@ -29,7 +29,7 @@ export function NewProjectForm({ variant = "button" }: { variant?: "button" | "c
                   {["Fantasy", "Romance", "Action", "Drama", "Sci-fi", "Slice of life", "Mystery", "Other"].map((genre) => <option key={genre}>{genre}</option>)}
                 </select>
               </label>
-              <PendingSubmitButton className="button button-dark button-wide" pendingLabel="Creating project…">Create project <span aria-hidden>→</span></PendingSubmitButton>
+              <PendingSubmitButton className="button button-dark button-wide" pendingLabel="Creating project…"><Plus size={15} aria-hidden="true" />Create project</PendingSubmitButton>
             </form>
           </section>
         </div>

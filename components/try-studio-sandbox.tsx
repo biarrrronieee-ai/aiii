@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowDownRight, ArrowRight, BookOpen, Brush, Download, LayoutPanelTop, Redo2, RotateCcw, Save, Type, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowDownRight, ArrowRight, BookOpen, Brush, Download, Globe2, LayoutPanelTop, LogIn, Redo2, RotateCcw, Save, Type, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
 
 type DemoTab = "script" | "panels" | "reader";
@@ -377,7 +377,7 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
           <button type="button" onClick={redo} disabled={!canRedo} aria-label="Redo"><Redo2 size={14} /></button>
           <button type="button" onClick={exportPage}><Download size={14} /><span>Export</span></button>
           <button type="button" className="try-studio-cloud-action" onClick={() => setAuthIntent("save")}><Save size={14} /><span>Save to Cloud</span></button>
-          <button type="button" className="try-studio-publish-action" onClick={() => setAuthIntent("publish")}>Publish Chapter</button>
+          <button type="button" className="try-studio-publish-action" onClick={() => setAuthIntent("publish")}><Globe2 size={14} aria-hidden="true" />Publish Chapter</button>
         </div>
       </div>
       <nav className="try-studio-tabs" aria-label="Preview mode">
@@ -486,7 +486,7 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
               ? "Sign in or create a free account to sync this project with your private workspace."
               : "Sign in or create a free account to review and publish your chapter when it’s ready."}</p>
             <div className="studio-auth-actions">
-              <Link className="button button-quiet" href="/login">Sign in</Link>
+              <Link className="button button-quiet" href="/login"><LogIn size={15} aria-hidden="true" />Sign in</Link>
               <Link className="button button-dark" href="/signup">Create account <ArrowRight size={15} /></Link>
             </div>
           </section>

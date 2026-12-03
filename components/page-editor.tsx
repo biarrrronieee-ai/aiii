@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent, type PointerEvent } from "react";
-import { Brush, Eraser, ImagePlus, LoaderCircle, Redo2, Save, Undo2 } from "lucide-react";
+import { Brush, Eraser, ImagePlus, LoaderCircle, MessageCircle, Redo2, Save, Undo2 } from "lucide-react";
 import { saveArtworkPath, savePageText } from "@/app/actions";
 import { createClient } from "@/lib/supabase/browser";
 
@@ -316,7 +316,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
                 onClick={() => placeDialogue(line)}
                 aria-label={`Add speech bubble: ${line}`}
               >
-                {line}
+                <MessageCircle size={13} aria-hidden="true" />{line}
               </button>
             ))}
           </div>

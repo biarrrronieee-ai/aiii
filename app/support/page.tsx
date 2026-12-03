@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, LifeBuoy, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, LifeBuoy, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { createSupportRequest } from "@/app/actions";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { Notice } from "@/components/notice";
@@ -33,8 +33,8 @@ function SupportContactCard({ canSignIn }: { canSignIn: boolean }) {
         ? <BilingualCopy english="Sign in to contact our team." filipino="Mag-sign in para makipag-ugnayan sa aming team." />
         : <BilingualCopy english="Support is unavailable. Please email us." filipino="Hindi available ang support. I-email kami." />}</p>
       <div className="support-actions">
-        {canSignIn && <Link className="button button-dark" href="/login?message=Sign%20in%20to%20send%20a%20support%20request"><BilingualCopy english="Sign in to contact us" filipino="Mag-sign in para makipag-ugnayan" /></Link>}
-        <a className="button button-quiet" href="mailto:biarrrronieee@gmail.com"><BilingualCopy english="Email customer service" filipino="I-email ang customer service" /></a>
+        {canSignIn && <Link className="button button-dark" href="/login?message=Sign%20in%20to%20send%20a%20support%20request"><LogIn size={15} aria-hidden="true" /><BilingualCopy english="Sign in to contact us" filipino="Mag-sign in para makipag-ugnayan" /></Link>}
+        <a className="button button-quiet" href="mailto:biarrrronieee@gmail.com"><Mail size={15} aria-hidden="true" /><BilingualCopy english="Email customer service" filipino="I-email ang customer service" /></a>
       </div>
       <div className="support-install-prompt">
         <InstallAppButton />

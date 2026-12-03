@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, MessageCircle, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Filter, Heart, MessageCircle, Send, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/notice";
@@ -104,7 +104,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <label><span>Search stories</span><input name="q" type="search" defaultValue={query} maxLength={80} placeholder="Title or description" /></label>
           <label><span>Genre</span><select name="genre" defaultValue={genre}><option value="">All genres</option>{genres.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label><span>Sort by</span><select name="sort" defaultValue={sort}><option value="recent">Recently updated</option><option value="popular">Most liked</option></select></label>
-          <button type="submit" className="button button-dark">Apply filters</button>
+          <button type="submit" className="button button-dark"><Filter size={14} aria-hidden="true" />Apply filters</button>
         </form>
         {error && <Notice error={error} />}
         {feedItems.length ? (
@@ -150,7 +150,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                           ) : (
                             <form action={requestCreatorConnection} className="feed-connect-form">
                               <input type="hidden" name="creator_id" value={project.owner_id} />
-                              <PendingSubmitButton className="feed-connect-link" pendingLabel="Sending…">{connection?.status === "declined" ? "Request again" : "Connect"}</PendingSubmitButton>
+                              <PendingSubmitButton className="feed-connect-link" pendingLabel="Sending…"><UserPlus size={14} aria-hidden="true" />{connection?.status === "declined" ? "Request again" : "Connect"}</PendingSubmitButton>
                             </form>
                           )
                         )}
@@ -170,7 +170,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                         <form action={addProjectComment} className="feed-comment-form">
                           <input type="hidden" name="project_id" value={project.id} />
                           <input name="body" maxLength={1000} placeholder="Add a comment" aria-label={`Comment on ${project.title}`} required />
-                          <PendingSubmitButton pendingLabel="Posting…">Post</PendingSubmitButton>
+                          <PendingSubmitButton pendingLabel="Posting…"><Send size={14} aria-hidden="true" />Post</PendingSubmitButton>
                         </form>
                       ) : (
                         <Link className="feed-sign-in" href="/login">Sign in to comment</Link>
@@ -182,7 +182,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             </section>
           </div>
         ) : (
-          <div className="feed-empty"><span className="eyebrow">{query || genre ? "No matching stories" : "No published work"}</span><h2>{query || genre ? "Try adjusting your search or filters." : "The feed is ready for the first release."}</h2>{query || genre ? <Link className="button button-quiet" href="/feed">Clear filters</Link> : user && <Link className="button button-dark" href="/dashboard">Open workspace</Link>}</div>
+          <div className="feed-empty"><span className="eyebrow">{query || genre ? "No matching stories" : "No published work"}</span><h2>{query || genre ? "Try adjusting your search or filters." : "The feed is ready for the first release."}</h2>{query || genre ? <Link className="button button-quiet" href="/feed"><Filter size={14} aria-hidden="true" />Clear filters</Link> : user && <Link className="button button-dark" href="/dashboard"><ArrowUpRight size={14} aria-hidden="true" />Open workspace</Link>}</div>
         )}
       </main>
     </>

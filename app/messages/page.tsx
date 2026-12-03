@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowUpRight, Compass, MessageCircle } from "lucide-react";
 import { Notice } from "@/components/notice";
 import { SiteHeader } from "@/components/site-header";
 import { createClient } from "@/lib/supabase/server";
@@ -67,7 +67,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             ))}
           </section>
         ) : (
-          <div className="social-empty"><MessageCircle size={22} /><h2>No conversations yet</h2><p>Send a connection request from a creator’s project in the feed. You can message once it is accepted.</p><Link className="button button-dark" href="/feed">Browse the feed</Link></div>
+          <div className="social-empty"><MessageCircle size={22} /><h2>No conversations yet</h2><p>Send a connection request from a creator’s project in the feed. You can message once it is accepted.</p><Link className="button button-dark" href="/feed"><Compass size={15} aria-hidden="true" />Browse the feed</Link></div>
         )}
       </main>
     </>

@@ -1,3 +1,4 @@
+import { Send } from "lucide-react";
 import { replyToSupportRequest } from "@/app/actions";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 
@@ -27,7 +28,7 @@ export function AdminSupportRow({
       <form action={replyToSupportRequest} className="form-stack admin-support-reply">
         <input type="hidden" name="request_id" value={request.id} />
         <label className="field"><span>Reply in the app</span><textarea name="reply" rows={4} required minLength={2} maxLength={5000} placeholder="Write a helpful response. The member will see it on their Support page." /></label>
-        <PendingSubmitButton className="button button-dark button-small" pendingLabel="Saving reply…">Send reply</PendingSubmitButton>
+        <PendingSubmitButton className="button button-dark button-small" pendingLabel="Saving reply…"><Send size={14} aria-hidden="true" />Send reply</PendingSubmitButton>
       </form>
     </article>
   );

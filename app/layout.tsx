@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
 import { Inter, DM_Serif_Display, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import { PwaRuntime } from "@/components/pwa-runtime";
 import "./globals.css";
 
@@ -28,15 +29,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#202229",
+  themeColor: "#0F1115",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} ${display.variable} ${mono.variable}`}>
+        <Script id="theme-initializer" strategy="beforeInteractive">
+          {`(() => { try { const theme = localStorage.getItem("mangamanhwa-theme") === "light" ? "light" : "dark"; document.documentElement.dataset.theme = theme; const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", theme === "light" ? "#F7F8FA" : "#0F1115"); } catch { document.documentElement.dataset.theme = "dark"; } })();`}
+        </Script>
         {children}
         <PwaRuntime />
       </body>

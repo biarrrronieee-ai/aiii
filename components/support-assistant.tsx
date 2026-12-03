@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { ArrowUp, Bot, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowUp, Bot, MessageCircle, RotateCcw, Sparkles } from "lucide-react";
 
 type ChatMessage = {
   id: string;
@@ -121,7 +121,8 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
         <div className="support-quick-questions" aria-label="Suggested questions">
           {quickQuestions.map((question) => (
             <button type="button" key={question.english} onClick={() => void sendMessage(`${question.english}\n${question.filipino}`)} disabled={pending}>
-              <span>{question.english}</span><small lang="fil">{question.filipino}</small>
+              <span className="support-quick-question-title"><MessageCircle size={13} aria-hidden="true" />{question.english}</span>
+              <small lang="fil">{question.filipino}</small>
             </button>
           ))}
         </div>

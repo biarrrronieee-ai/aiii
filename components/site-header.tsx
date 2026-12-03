@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell, Compass, MessageCircle, PenTool, Search } from "lucide-react";
+import { ArrowUpRight, Bell, Compass, LayoutDashboard, LogIn, MessageCircle, PenTool, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { FloatingChatWidget } from "@/components/floating-chat-widget";
+import { MobileMenu } from "@/components/mobile-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { User } from "@supabase/supabase-js";
 
 export async function SiteHeader({
@@ -41,6 +43,21 @@ export async function SiteHeader({
   return (
     <>
     <header className="site-header">
+      <MobileMenu currentMode={currentMode} authenticated={Boolean(user)}>
+        {user ? (
+          <>
+            <Link href="/dashboard" className="button button-quiet"><LayoutDashboard size={15} aria-hidden="true" />Workspace</Link>
+            <Link href="/notifications" className="button button-quiet"><Bell size={15} aria-hidden="true" />Notifications</Link>
+            <Link href="/messages" className="button button-quiet"><MessageCircle size={15} aria-hidden="true" />Messages</Link>
+            <form action={signOut}><PendingSubmitButton className="button button-dark" pendingLabel="Signing out…">Sign out <ArrowUpRight size={15} /></PendingSubmitButton></form>
+          </>
+        ) : (
+          <>
+            <Link href="/login" className="button button-quiet"><LogIn size={15} aria-hidden="true" />Sign in</Link>
+            <Link href="/signup" className="button button-dark">Create account <ArrowUpRight size={15} /></Link>
+          </>
+        )}
+      </MobileMenu>
       <Link href="/" className="brand" aria-label="MangaManhwa Studio home">
         <span className="brand-mark"><PenTool size={17} strokeWidth={2.2} /></span>
         <span>MangaManhwa<span className="brand-light"> Studio</span></span>
@@ -76,16 +93,17 @@ export async function SiteHeader({
       <div className={`header-actions ${user ? "has-session" : ""}`}>
         {user ? (
           <>
-            <Link href="/dashboard" className="button button-quiet">Workspace</Link>
+            <Link href="/dashboard" className="button button-quiet"><LayoutDashboard size={15} aria-hidden="true" />Workspace</Link>
             <form action={signOut}><PendingSubmitButton className="button button-dark" pendingLabel="Signing out…">Sign out <ArrowUpRight size={15} /></PendingSubmitButton></form>
           </>
         ) : (
           <>
-            <Link href="/login" className="button button-quiet">Sign in</Link>
+            <Link href="/login" className="button button-quiet"><LogIn size={15} aria-hidden="true" />Sign in</Link>
             <Link href="/signup" className="button button-dark">Create account <ArrowUpRight size={15} /></Link>
           </>
         )}
       </div>
+      <ThemeToggle />
     </header>
     {showSupportLink && <FloatingChatWidget enabled={Boolean(process.env.OPENAI_API_KEY)} authenticated={Boolean(user)} />}
     </>

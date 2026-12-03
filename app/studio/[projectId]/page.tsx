@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, PanelLeftClose, Smartphone } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Eye, PanelLeftClose, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { PageEditor } from "@/components/page-editor";
@@ -71,7 +71,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
   const currentChapter = selected?.chapter ?? ordered[0];
   const page = selected ?? currentChapter?.pages[0];
   if (!currentChapter || !page) {
-    return <><SiteHeader /><main className="empty-studio"><span className="eyebrow">Project setup</span><h1>No editable pages found.</h1><p>Add a page to continue editing this project.</p><Link className="button button-dark" href="/dashboard">Back to projects</Link></main></>;
+    return <><SiteHeader /><main className="empty-studio"><span className="eyebrow">Project setup</span><h1>No editable pages found.</h1><p>Add a page to continue editing this project.</p><Link className="button button-dark" href="/dashboard"><ArrowLeft size={14} aria-hidden="true" />Back to projects</Link></main></>;
   }
   const { data: dialogueRows, error: dialogueError } = await supabase.rpc("get_chapter_dialogue", {
     target_chapter_id: currentChapter.id,
@@ -134,7 +134,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
               <div className="studio-feature-anchor" id="collaborators"><ProjectCollaborators projectId={project.id} collaborators={collaborators} /></div>
               <div className="studio-feature-anchor" id="release-schedule"><ScheduleReleases projectId={project.id} chapters={ordered.map(({ id, chapter_number, title, status, scheduled_at }) => ({ id, chapter_number, title, status, scheduled_at }))} /></div>
             </div>}
-            <div className="studio-footer-bar studio-feature-anchor" id="publish-controls"><div><i className="status-dot status-dot-green" />{isOwner ? "Page saved to your private workspace" : "Changes are saved to the shared project"}</div><div className="publish-actions"><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}${currentChapter.status === "published" ? "" : "?preview=1"}`} target="_blank">Preview chapter ↗</Link><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}?preview=1&layout=mobile`} target="_blank"><Smartphone size={13} /> Vertical preview</Link>{isOwner && <PublishButton chapterId={currentChapter.id} published={currentChapter.status === "published"} />}</div></div>
+            <div className="studio-footer-bar studio-feature-anchor" id="publish-controls"><div><i className="status-dot status-dot-green" />{isOwner ? "Page saved to your private workspace" : "Changes are saved to the shared project"}</div><div className="publish-actions"><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}${currentChapter.status === "published" ? "" : "?preview=1"}`} target="_blank"><Eye size={13} aria-hidden="true" />Preview chapter</Link><Link className="button button-quiet button-small" href={`/read/${project.slug}/${currentChapter.chapter_number}?preview=1&layout=mobile`} target="_blank"><Smartphone size={13} aria-hidden="true" />Vertical preview</Link>{isOwner && <PublishButton chapterId={currentChapter.id} published={currentChapter.status === "published"} />}</div></div>
           </section>
         </div>
       </main>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { reviewContentReport } from "@/app/actions";
 
 export function AdminReportRow({
@@ -35,7 +35,7 @@ export function AdminReportRow({
           }
           setResolved(true);
         });
-      }}>{pending && <LoaderCircle className="spin" size={14} />}{pending ? "Saving…" : "Mark resolved"}{error && <small className="inline-error">{error}</small>}</button>}
+      }}>{pending ? <LoaderCircle className="spin" size={14} /> : <Check size={14} />}{pending ? "Saving…" : "Mark resolved"}{error && <small className="inline-error">{error}</small>}</button>}
     </article>
   );
 }
