@@ -88,7 +88,7 @@ The app is installable as a Progressive Web App (PWA) from its HTTPS deployment;
 2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, and `OPENAI_API_KEY` (for AI support) under Vercel project environment variables. Set `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain, for example `https://studio.example.com`. For scheduled releases, also add `SUPABASE_SERVICE_ROLE_KEY` (server-only) and a long random `CRON_SECRET`; never use a `NEXT_PUBLIC_` prefix for either secret. Select the deployment environments you use, then redeploy after changing variables.
 3. In Supabase Authentication → URL Configuration, set the production Site URL and allow-list `https://studio.example.com/auth/callback`. Add preview deployment callback URLs as needed.
 4. Confirm **Realtime → Settings → Allow public access** remains disabled so call rooms require their private-channel authorization policies.
-5. Deploy. Vercel detects the Next.js app and runs the production build. `vercel.json` runs scheduled publishing hourly; confirm your Vercel plan supports that cron frequency. The app publishes due chapters only when the scheduled time has passed and the project owner is active.
+5. Deploy. Vercel detects the Next.js app and runs the production build. On Vercel's Hobby (free) plan, `vercel.json` runs scheduled publishing once daily at 00:00 UTC, so a scheduled chapter may publish up to 24 hours after its scheduled time. The app publishes due chapters only when the scheduled time has passed and the project owner is active. Upgrade to a plan that supports more frequent cron jobs if you need hourly publishing.
 
 ## Validation
 
