@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F1115",
+  themeColor: "#FAF8F5",
   width: "device-width",
   initialScale: 1,
 };
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} ${display.variable} ${mono.variable}`}>
         <Script id="theme-initializer" strategy="beforeInteractive">
-          {`(() => { try { const theme = localStorage.getItem("mangamanhwa-theme") === "light" ? "light" : "dark"; document.documentElement.dataset.theme = theme; const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", theme === "light" ? "#F7F8FA" : "#0F1115"); } catch { document.documentElement.dataset.theme = "dark"; } })();`}
+          {`(() => { let theme; try { const saved = localStorage.getItem("mangamanhwa-theme"); theme = saved === "light" || saved === "dark" ? saved : null; } catch {} theme ||= window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; const root = document.documentElement; root.dataset.theme = theme; root.classList.toggle("dark", theme === "dark"); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", theme === "dark" ? "#0D0F12" : "#FAF8F5"); })();`}
         </Script>
         {children}
         <PwaRuntime />

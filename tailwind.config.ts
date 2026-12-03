@@ -5,14 +5,19 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#f3f4f6",
-        paper: "#0f1115",
-        accent: "#8ca0af",
-        primary: "#0084ff",
-        muted: "#a0a5b0",
-        line: "#262a33",
-        panel: "#181b20",
-        "studio-border": "#262a33",
+        canvas: "var(--bg-canvas)",
+        surface: "var(--bg-surface)",
+        "surface-hover": "var(--bg-surface-hover)",
+        input: "var(--bg-input)",
+        "canvas-stage": "var(--bg-canvas-stage)",
+        "border-subtle": "var(--border-subtle)",
+        "text-primary": "var(--text-primary)",
+        "text-secondary": "var(--text-secondary)",
+        "text-muted": "var(--text-muted)",
+        "accent-primary": "var(--accent-primary)",
+        "accent-hover": "var(--accent-hover)",
+        "accent-soft": "var(--accent-soft)",
+        "status-success": "var(--status-success)",
       },
       boxShadow: {
         card: "0 16px 48px rgba(32, 29, 24, .07)",

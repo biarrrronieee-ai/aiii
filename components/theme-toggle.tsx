@@ -6,20 +6,25 @@ import { Moon, Sun } from "lucide-react";
 type Theme = "dark" | "light";
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme | null>(null);
   const [saveError, setSaveError] = useState(false);
 
   useEffect(() => {
-    const savedTheme = document.documentElement.dataset.theme;
-    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    const root = document.documentElement;
+    const currentTheme = root.dataset.theme === "light" || root.dataset.theme === "dark"
+      ? root.dataset.theme
+      : root.classList.contains("dark") ? "dark" : "light";
+    setTheme(currentTheme);
   }, []);
 
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = nextTheme;
+    const root = document.documentElement;
+    root.dataset.theme = nextTheme;
+    root.classList.toggle("dark", nextTheme === "dark");
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
       "content",
-      nextTheme === "dark" ? "#0F1115" : "#F7F8FA",
+      nextTheme === "dark" ? "#0D0F12" : "#FAF8F5",
     );
     setTheme(nextTheme);
 
@@ -37,11 +42,11 @@ export function ThemeToggle() {
         type="button"
         className="theme-toggle"
         onClick={toggleTheme}
-        aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-        title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+        aria-label={theme ? `Switch to ${theme === "dark" ? "light" : "dark"} theme` : "Change color theme"}
+        title={theme ? `Switch to ${theme === "dark" ? "light" : "dark"} theme` : "Change color theme"}
       >
-        {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-        <span className="theme-toggle-label">{theme === "dark" ? "Light" : "Dark"}</span>
+        {theme === "dark" ? <Sun size={17} /> : theme === "light" ? <Moon size={17} /> : null}
+        <span className="theme-toggle-label">{theme === "dark" ? "Light" : theme === "light" ? "Dark" : "Theme"}</span>
       </button>
       {saveError && <span className="theme-save-error" role="status">Theme changed, but couldn’t be saved on this device.</span>}
     </div>

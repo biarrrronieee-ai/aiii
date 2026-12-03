@@ -111,7 +111,7 @@ export function ProcessAssetManager({ projectId, chapterId, ownerId }: { project
     <section className="process-assets-panel" aria-labelledby="process-assets-heading">
       <div className="process-assets-heading"><span><ImagePlus size={16} /></span><div><h2 id="process-assets-heading">Behind the chapter</h2><p>Share rough storyboards or character sheets with readers when this chapter is public.</p></div></div>
       <form className="process-assets-form">
-        <label className="field"><span>Caption <i>Optional · 180 characters</i></span><input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={180} placeholder="Early character sketch" disabled={busy} /></label>
+        <label className="field"><span>Caption <i aria-live="polite">{caption.length} / 180</i></span><input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={180} placeholder="Early character sketch" disabled={busy} /></label>
         <label className={`button button-quiet process-upload ${busy ? "disabled" : ""}`}>
           {busy ? <Loader2 className="spin" size={14} /> : <ImagePlus size={14} />} Add process image
           <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void upload(event)} disabled={busy} aria-label="Upload a storyboard or character sheet" />

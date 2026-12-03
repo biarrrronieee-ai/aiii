@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
-import { FloatingChatWidget } from "@/components/floating-chat-widget";
+import { FloatingSupportWidget } from "@/components/floating-support-widget";
 import { MobileMenu } from "@/components/mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { User } from "@supabase/supabase-js";
@@ -105,7 +105,7 @@ export async function SiteHeader({
       </div>
       <ThemeToggle />
     </header>
-    {showSupportLink && <FloatingChatWidget enabled={Boolean(process.env.OPENAI_API_KEY)} authenticated={Boolean(user)} />}
+    {showSupportLink && <FloatingSupportWidget enabled={Boolean(process.env.OPENAI_API_KEY)} authenticated={Boolean(user)} />}
     </>
   );
 }

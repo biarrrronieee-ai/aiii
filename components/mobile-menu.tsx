@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, Compass, Menu, MessageCircle, PenTool, Search, X } from "lucide-react";
+import { Bell, Compass, LifeBuoy, Menu, MessageCircle, PenTool, Search, X } from "lucide-react";
 
 export function MobileMenu({
   currentMode,
@@ -16,6 +16,8 @@ export function MobileMenu({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const isEditorRoute = pathname === "/editor" || pathname.startsWith("/editor/")
+    || pathname === "/studio" || pathname.startsWith("/studio/");
 
   useEffect(() => {
     setOpen(false);
@@ -62,6 +64,7 @@ export function MobileMenu({
               <Link href="/creators" onClick={() => setOpen(false)}><Search size={17} /><span>Creators</span></Link>
               {authenticated && <Link href="/notifications" onClick={() => setOpen(false)}><Bell size={17} /><span>Notifications</span></Link>}
               {authenticated && <Link href="/messages" onClick={() => setOpen(false)}><MessageCircle size={17} /><span>Messages</span></Link>}
+              {isEditorRoute && <Link href="/support" onClick={() => setOpen(false)}><LifeBuoy size={17} /><span>Support Chat</span></Link>}
             </nav>
             <div className="mobile-menu-account">{children}</div>
           </aside>

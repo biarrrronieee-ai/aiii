@@ -68,7 +68,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   const chapter = readingChapterById.get(item.chapter_id);
                   if (!project || !chapter) return null;
                   return <Link key={item.project_id} className="library-item" href={`/read/${project.slug}/${chapter.chapter_number}#page-${item.page_number}`}>
-                    <span><strong>{project.title}</strong><small>Continue: {chapter.title}, page {item.page_number}</small></span><span className="library-item-action">Continue reading →</span>
+                    <span><strong>{project.title}</strong><small>Continue: {chapter.title}, page {item.page_number}</small></span><span className="library-item-action">Continue reading <span aria-hidden="true">→</span></span>
                   </Link>;
                 })}
               </div> : null}

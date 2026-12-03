@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEv
 import { Brush, Eraser, ImagePlus, LoaderCircle, MessageCircle, Redo2, Save, Undo2 } from "lucide-react";
 import { saveArtworkPath, savePageText } from "@/app/actions";
 import { createClient } from "@/lib/supabase/browser";
+import { useStudioArtworkStatus } from "@/components/studio-save-status";
 
 type Props = {
   pageId: string;
@@ -66,6 +67,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
   const [textStatus, setTextStatus] = useState("All changes saved");
   const [artStatus, setArtStatus] = useState("Canvas ready");
   const [artBusy, setArtBusy] = useState(false);
+  const { setArtworkDirty } = useStudioArtworkStatus();
 
   const saveSnapshot = useCallback(() => {
     const canvas = canvasRef.current;
@@ -137,6 +139,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     drawing.current = false;
     points.current = null;
     saveSnapshot();
+    setArtworkDirty(true);
     setArtStatus("Unsaved artwork");
   };
 
@@ -150,6 +153,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     const image = new Image();
     image.onload = () => context.drawImage(image, 0, 0);
     image.src = history.current[next];
+    setArtworkDirty(true);
     setArtStatus("Unsaved artwork");
   };
 
@@ -169,6 +173,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
       image.onload = () => {
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         saveSnapshot();
+        setArtworkDirty(true);
         setArtStatus("Unsaved artwork");
       };
       image.src = String(reader.result);
@@ -194,6 +199,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
       if (error) throw error;
       const result = await saveArtworkPath(pageId, path);
       if (result.error) throw new Error(result.error);
+      setArtworkDirty(false);
       setArtStatus("Artwork saved");
     } catch (error) {
       setArtStatus(error instanceof Error ? error.message : "Unable to save artwork");
@@ -233,6 +239,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     if (!canvas || !context || !text.trim()) return;
     drawSpeechBubble(context, text, point.x, point.y);
     saveSnapshot();
+    setArtworkDirty(true);
     setArtStatus("Unsaved artwork");
   };
 
@@ -266,8 +273,8 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
             </label>
             <span className="save-label">{artStatus}</span>
             {canEditCanvas
-              ? <button type="button" className="button button-dark button-small" onClick={saveArtwork} disabled={artBusy} aria-busy={artBusy}>
-                  {artBusy ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />} {artBusy ? "Saving…" : "Save art"}
+              ? <button type="button" className={`button button-small ${artStatus === "Artwork saved" && !artBusy ? "button-quiet editor-saved-button" : "button-accent"}`} onClick={saveArtwork} disabled={artBusy || artStatus === "Artwork saved"} aria-busy={artBusy}>
+                  {artBusy ? <LoaderCircle className="spin" size={14} /> : <Save size={14} />} {artBusy ? "Saving…" : artStatus === "Artwork saved" ? "Saved" : "Save art"}
                 </button>
               : <span className="editor-readonly-label">View only</span>}
           </div>

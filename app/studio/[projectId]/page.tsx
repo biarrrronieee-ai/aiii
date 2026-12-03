@@ -11,6 +11,7 @@ import { ProjectCollaborators } from "@/components/project-collaborators";
 import { ProjectCallRoom } from "@/components/project-call-room";
 import { ScheduleReleases } from "@/components/schedule-releases";
 import { ProcessAssetManager } from "@/components/process-asset-manager";
+import { StudioSaveStatusProvider, StudioUnsavedIndicator } from "@/components/studio-save-status";
 
 export const dynamic = "force-dynamic";
 
@@ -91,10 +92,11 @@ export default async function StudioPage({ params, searchParams }: Props) {
   return (
     <>
       <SiteHeader />
+      <StudioSaveStatusProvider>
       <main className="studio-page">
         <div className="studio-topbar">
           <div className="studio-breadcrumb"><Link href="/dashboard" aria-label="Back to projects"><ChevronLeft size={17} /></Link><span className="breadcrumb-divider">/</span><span className="breadcrumb-project">{project.title}</span><span className="breadcrumb-divider">/</span><span>{currentChapter.title}</span></div>
-          <div className="studio-top-actions"><span className="autosave-indicator"><i />{isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : "Canvas collaborator"}</span><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
+          <div className="studio-top-actions"><StudioUnsavedIndicator savedLabel={isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : "Canvas collaborator"} /><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
         </div>
         <div className="studio-workspace">
           <aside className="chapter-sidebar" id="chapter-navigation">
@@ -114,7 +116,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
             <div className="editor-heading"><div><span className="eyebrow">{project.title} <span className="heading-slash">/</span> CHAPTER {String(currentChapter.chapter_number).padStart(2, "0")}</span><h1>{currentChapter.title}<span className="title-edit-dot">.</span></h1></div><div className="editor-page-actions">{isOwner && <AddPageButton chapterId={currentChapter.id} projectId={project.id} />}<div className="editor-page-nav"><Link aria-disabled={!previous} className={`page-nav-button ${!previous ? "disabled" : ""}`} href={previous ? `/studio/${project.id}?page=${previous.id}` : "#"}><ChevronLeft size={16} /><span>Prev</span></Link><span className="page-number">{String(currentPageIndex + 1).padStart(2, "0")} <i>/</i> {String(currentChapter.pages.length).padStart(2, "0")}</span><Link aria-disabled={!next} className={`page-nav-button ${!next ? "disabled" : ""}`} href={next ? `/studio/${project.id}?page=${next.id}` : "#"}><span>Next</span><ChevronRight size={16} /></Link></div></div></div>
             <nav className="studio-feature-nav" aria-label="Workspace features">
               <a href="#chapter-navigation">Chapters</a>
-              <a href="#page-editor">Page editor</a>
+              <a href="#page-editor" className="is-active" aria-current="location">Page editor</a>
               <a href="#call-room">Voice &amp; video</a>
               {isOwner && <>
                 <a href="#process-assets">Process artwork</a>
@@ -138,6 +140,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
           </section>
         </div>
       </main>
+      </StudioSaveStatusProvider>
     </>
   );
 }

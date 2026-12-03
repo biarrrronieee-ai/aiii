@@ -7,6 +7,7 @@ import { Notice } from "@/components/notice";
 import { addProjectComment, requestCreatorConnection, toggleProjectLike } from "@/app/actions";
 import { CreatorSafetyControls } from "@/components/creator-safety-controls";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
+import { FeedSearchInput } from "@/components/feed-search-input";
 
 export const dynamic = "force-dynamic";
 
@@ -98,13 +99,13 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <main className="feed-page">
         <div className="feed-heading">
           <div><span className="eyebrow">Community</span><h1>Discover</h1><p>Published projects and latest chapters from creators.</p></div>
-          {user && <Link className="button button-dark" href="/dashboard">Create work <ArrowUpRight size={15} /></Link>}
+          {user && <Link className="button button-accent" href="/dashboard">Create work <ArrowUpRight size={15} /></Link>}
         </div>
         <form className="feed-filters" action="/feed" role="search">
-          <label><span>Search stories</span><input name="q" type="search" defaultValue={query} maxLength={80} placeholder="Title or description" /></label>
+          <label><span>Search stories</span><FeedSearchInput defaultValue={query} /></label>
           <label><span>Genre</span><select name="genre" defaultValue={genre}><option value="">All genres</option>{genres.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label><span>Sort by</span><select name="sort" defaultValue={sort}><option value="recent">Recently updated</option><option value="popular">Most liked</option></select></label>
-          <button type="submit" className="button button-dark"><Filter size={14} aria-hidden="true" />Apply filters</button>
+          <button type="submit" className="button button-accent"><Filter size={14} aria-hidden="true" />Apply filters</button>
         </form>
         {error && <Notice error={error} />}
         {feedItems.length ? (
@@ -123,11 +124,11 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                       {coverUrl
                         ? <Image src={coverUrl} alt={`${project.title} cover`} width={420} height={560} unoptimized />
                         : <div className="feed-cover-empty"><span>{project.title.slice(0, 1).toUpperCase()}</span><small>No artwork yet</small></div>}
+                      <span className="feed-cover-genre">{project.genre}</span>
                     </Link>
                     <div className="feed-card-body">
                       <div className="feed-card-meta">
                         <Link className="feed-author" href={`/creators/${project.owner_id}`}>{creatorNames.get(project.owner_id) || "Creator"}</Link>
-                        <span>{project.genre}</span>
                       </div>
                       <Link href={projectLink}><h2>{project.title}</h2></Link>
                       {project.description && <p className="feed-description">{project.description}</p>}
