@@ -19,7 +19,7 @@ export function ProjectCollaborators({ projectId, collaborators }: { projectId: 
     setError("");
     setCopied(false);
     const result = await createProjectInvite(projectId, role);
-    if (result.error) {
+    if ("error" in result) {
       setError(result.error);
       setBusy(false);
       return;

@@ -345,7 +345,9 @@ export async function cancelScheduledChapter(chapterId: string) {
   return { ok: true };
 }
 
-export async function createProjectInvite(projectId: string, role: string) {
+export async function createProjectInvite(projectId: string, role: string): Promise<
+  { error: string } | { inviteUrl: string; expiresAt: string }
+> {
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!uuidPattern.test(projectId) || !["script_only", "canvas_edit"].includes(role)) {
     return { error: "Choose a valid project and collaborator role." };

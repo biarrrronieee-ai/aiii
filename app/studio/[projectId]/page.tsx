@@ -49,7 +49,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
     ? await supabase.from("page_notes").select("page_id,script").in("page_id", pageIds)
     : { data: [], error: null };
   if (notesError) throw new Error("Unable to load private page notes.");
-  const scriptByPage = new Map((notes ?? []).map((note) => [note.page_id, note.script]));
+  const scriptByPage = new Map<string, string | null>((notes ?? []).map((note: { page_id: string; script: string | null }) => [note.page_id, note.script] as const));
   const { data: collaboratorRows, error: collaboratorRowsError } = isOwner
     ? await supabase.from("project_collaborators").select("user_id,role").eq("project_id", project.id)
     : { data: [], error: null };
@@ -77,7 +77,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
     target_chapter_id: currentChapter.id,
   });
   if (dialogueError) throw new Error("Unable to load chapter dialogue.");
-  const dialogueByPage = new Map((dialogueRows ?? []).map((row) => [row.page_id, row.dialogue]));
+  const dialogueByPage = new Map<string, string | null>((dialogueRows ?? []).map((row: { page_id: string; dialogue: string | null }) => [row.page_id, row.dialogue] as const));
   let artworkUrl: string | null = null;
   if (page.artwork_path) {
     const { data, error: artworkError } = await supabase.storage.from("artwork").createSignedUrl(page.artwork_path, 3600);

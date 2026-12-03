@@ -48,7 +48,7 @@ export default async function ReaderPage({
     target_chapter_id: chapter.id,
   });
   if (dialogueError) throw new Error("Unable to load chapter dialogue.");
-  const dialogueByPage = new Map((dialogueRows ?? []).map((row) => [row.page_id, row.dialogue]));
+  const dialogueByPage = new Map<string, string | null>((dialogueRows ?? []).map((row: { page_id: string; dialogue: string | null }) => [row.page_id, row.dialogue] as const));
   const { data: processAssets, error: processAssetsError } = await supabase.from("chapter_process_assets")
     .select("id,image_path,caption")
     .eq("chapter_id", chapter.id)

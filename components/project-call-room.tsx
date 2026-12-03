@@ -410,7 +410,7 @@ export function ProjectCallRoom({
     }
   }
 
-  const active = status === "starting" || status === "waiting" || status === "connecting" || status === "connected";
+  const active = status === "waiting" || status === "connecting" || status === "connected";
   const statusLabel = status === "starting" ? "Preparing your call"
     : status === "waiting" ? "Waiting for your collaborator"
       : status === "connecting" ? "Connecting securely"
