@@ -156,7 +156,7 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
           </button>
         </form>
       )}
-      <p className="support-chat-privacy">AI can make mistakes. Don’t share passwords. / Maaaring magkamali ang AI. Huwag ibahagi ang password.</p>
+      <p className="support-chat-privacy">AI can make mistakes. / Maaaring magkamali ang AI.</p>
     </section>
   );
 }
