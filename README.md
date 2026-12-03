@@ -12,7 +12,9 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Reader bookmarks, automatic reading progress, creator profiles, and creator/story search
 - Private chapter previews, community reporting/blocking, and community guidelines
 - Creator connection requests, private direct messages, and activity notifications
-- A no-signup local studio sandbox, featured-chapter carousel, vertical reader preview, script-to-panel dialogue placement, script-only or canvas-only collaborators, private voice/video calls, scheduled chapter releases, and creator process artwork
+- A no-signup local studio sandbox with autosaved script, canvas, and draggable dialogue bubbles; workflow tabs, undo/redo, export, and sign-in prompts for cloud save or publishing; featured chapters and a vertical reader preview
+- A dark creative workspace with Studio/Feed mode switching and a floating AI support chat for signed-in members
+- Script-only or canvas-only collaborators, private voice/video calls, scheduled chapter releases, and creator process artwork
 - In-app customer support requests with admin replies and email contact fallback
 - Immediate pending feedback on submissions and route changes
 - Admin overview, user search, suspend/reactivate controls, and privacy-limited activity history

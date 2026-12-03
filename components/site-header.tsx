@@ -1,19 +1,22 @@
 import Link from "next/link";
-import { ArrowUpRight, Bell, Compass, LifeBuoy, MessageCircle, PenTool, Search } from "lucide-react";
+import { ArrowUpRight, Bell, Compass, MessageCircle, PenTool, Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions";
 import { isSupabaseConfigured } from "@/lib/utils";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
+import { FloatingChatWidget } from "@/components/floating-chat-widget";
 import type { User } from "@supabase/supabase-js";
 
 export async function SiteHeader({
   currentUser,
   showUnreadCounts = true,
   showSupportLink = true,
+  currentMode,
 }: {
   currentUser?: User | null;
   showUnreadCounts?: boolean;
   showSupportLink?: boolean;
+  currentMode?: "studio" | "feed";
 } = {}) {
   let user = currentUser ?? null;
   let unreadNotifications = 0;
@@ -43,9 +46,14 @@ export async function SiteHeader({
         <span>MangaManhwa<span className="brand-light"> Studio</span></span>
       </Link>
       <nav className="header-nav" aria-label="Main navigation">
-        <Link href="/feed" className="header-social-link" aria-label="Discover published stories">
-          <Compass size={17} /><span>Feed</span>
-        </Link>
+        <div className="mode-switcher" aria-label="Choose a mode">
+          <Link href={user ? "/dashboard" : "/try-studio"} className={currentMode === "studio" ? "active" : ""} aria-current={currentMode === "studio" ? "page" : undefined}>
+            <PenTool size={14} /><span>Studio <small>(Create)</small></span>
+          </Link>
+          <Link href="/feed" className={currentMode === "feed" ? "active" : ""} aria-current={currentMode === "feed" ? "page" : undefined}>
+            <Compass size={14} /><span>Feed <small>(Read)</small></span>
+          </Link>
+        </div>
         <Link href="/creators" className="header-social-link" aria-label="Search creators">
           <Search size={17} /><span>Creators</span>
         </Link>
@@ -79,9 +87,7 @@ export async function SiteHeader({
         )}
       </div>
     </header>
-    {showSupportLink && <Link href="/support" className="support-fab" aria-label="Contact customer support">
-      <LifeBuoy size={17} /><span>Support</span>
-    </Link>}
+    {showSupportLink && <FloatingChatWidget enabled={Boolean(process.env.OPENAI_API_KEY)} authenticated={Boolean(user)} />}
     </>
   );
 }

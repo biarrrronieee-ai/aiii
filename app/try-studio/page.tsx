@@ -1,18 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { TryStudioSandbox } from "@/components/try-studio-sandbox";
-import { getCurrentUser } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-
-export default async function TryStudioPage() {
-  if (isSupabaseConfigured() && await getCurrentUser()) redirect("/dashboard");
+export default function TryStudioPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader currentMode="studio" />
       <main className="try-studio-page">
         <Link className="try-studio-back" href="/"><ArrowLeft size={15} /> Back to home</Link>
         <div className="try-studio-intro">

@@ -94,7 +94,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader currentMode="feed" />
       <main className="feed-page">
         <div className="feed-heading">
           <div><span className="eyebrow">Community</span><h1>Discover</h1><p>Published projects and latest chapters from creators.</p></div>

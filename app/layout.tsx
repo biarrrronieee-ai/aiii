@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
-import { Inter, DM_Serif_Display } from "next/font/google";
+import { Inter, DM_Serif_Display, JetBrains_Mono } from "next/font/google";
 import { PwaRuntime } from "@/components/pwa-runtime";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const display = DM_Serif_Display({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   title: "MangaManhwa Studio — Make stories worth turning pages for",
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${display.variable}`}>
+      <body className={`${inter.variable} ${display.variable} ${mono.variable}`}>
         {children}
         <PwaRuntime />
       </body>

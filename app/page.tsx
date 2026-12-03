@@ -68,7 +68,7 @@ export default async function HomePage() {
   const demoLabel = user ? "Explore published stories" : "Try without signing up";
   return (
     <main>
-      <SiteHeader currentUser={user} />
+      <SiteHeader currentUser={user} currentMode="studio" />
       <section className="hero-section">
         <div className="hero-copy">
           <div className="hero-kicker"><span className="kicker-star">✳</span> CREATOR WORKSPACE</div>
