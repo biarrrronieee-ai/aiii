@@ -86,8 +86,18 @@ export async function POST(request: Request) {
   }
 
   if (!providerResponse.ok) {
-    console.error("Support AI provider returned an error", { status: providerResponse.status });
-    return NextResponse.json({ error: "The assistant is temporarily unavailable. Please try again or contact the support team." }, { status: 502 });
+    const status = providerResponse.status;
+    console.error("Support AI provider returned an error", { status });
+    const message = status === 401
+      ? "OpenAI rejected the API key. Check that the Vercel variable is named OPENAI_API_KEY and redeploy."
+      : status === 403
+        ? "This OpenAI key doesn’t have access to the selected model. Check its project permissions."
+        : status === 404
+          ? "The configured OpenAI model wasn’t found. Check the SUPPORT_AI_MODEL value."
+          : status === 429
+            ? "OpenAI has reached a usage limit. Check API billing and project limits, then try again."
+            : "The assistant is temporarily unavailable. Please try again or contact the support team.";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 
   let result: { choices?: { message?: { content?: unknown } }[] };

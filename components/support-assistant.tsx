@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowUp, Bot, RotateCcw, Sparkles } from "lucide-react";
 
 type ChatMessage = {
@@ -26,6 +26,7 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [connectionIssue, setConnectionIssue] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,8 +59,10 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
       const reply = result.reply;
       if (!reply) throw new Error("The assistant returned an empty reply. Please try again.");
       setMessages((current) => [...current, { id: crypto.randomUUID(), role: "assistant", content: reply }]);
+      setConnectionIssue(false);
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : "The assistant couldn’t reply. Please try again.");
+      setConnectionIssue(true);
     } finally {
       setPending(false);
     }
@@ -77,6 +80,11 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
     setError("");
   }
 
+  function openContactTab(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    document.getElementById("support-tab-contact")?.click();
+  }
+
   return (
     <section className="support-assistant" aria-labelledby="support-assistant-title">
       <header className="support-assistant-header">
@@ -85,7 +93,7 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
           <div className="support-assistant-name"><h2 id="support-assistant-title">Studio support</h2><span className="support-ai-badge">AI ASSISTANT</span></div>
           <p>Here to help you get unstuck</p>
         </div>
-        <span className={`support-online${enabled ? "" : " unavailable"}`}><i />{enabled ? "Online" : "Unavailable"}</span>
+        <span className={`support-online${enabled && !connectionIssue ? "" : " unavailable"}`}><i />{!enabled ? "Not configured" : connectionIssue ? "Connection issue" : "Online"}</span>
         <button className="support-new-chat" type="button" onClick={startNewChat} disabled={pending} aria-label="Start a new chat" title="Start a new chat">
           <RotateCcw size={15} aria-hidden="true" />
         </button>
@@ -105,7 +113,7 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
             <div className="support-typing"><i /><i /><i /></div>
           </div>
         )}
-        {error && <p className="support-chat-error" role="alert">{error} <a href="#support-request">Contact the support team</a></p>}
+        {error && <p className="support-chat-error" role="alert">{error} <a href="#support-tab-contact" onClick={openContactTab}>Contact the support team</a></p>}
         <div ref={bottomRef} />
       </div>
 
@@ -119,8 +127,8 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
 
       {!enabled ? (
         <div className="support-ai-unavailable" role="status">
-          <p>The AI assistant is not set up yet. You can still send a private support request below.</p>
-          <a href="#support-request">Contact the support team</a>
+          <p>The AI assistant isn’t configured for this deployment. Add <code>OPENAI_API_KEY</code> in Vercel’s Environment Variables, then redeploy.</p>
+          <a href="#support-tab-contact" onClick={openContactTab}>Contact the support team</a>
         </div>
       ) : (
         <form className="support-chat-compose" onSubmit={handleSubmit}>
@@ -146,7 +154,7 @@ export function SupportAssistant({ enabled }: { enabled: boolean }) {
           <small>Enter to send · Shift + Enter for a new line</small>
         </form>
       )}
-      <p className="support-chat-privacy">AI responses can be inaccurate. Don’t include passwords or sensitive information. <a href="#support-request">Talk to a person</a></p>
+      <p className="support-chat-privacy">AI responses can be inaccurate. Don’t include passwords or sensitive information. <a href="#support-tab-contact" onClick={openContactTab}>Talk to a person</a></p>
     </section>
   );
 }
