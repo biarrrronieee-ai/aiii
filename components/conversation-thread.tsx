@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { LoaderCircle, Send } from "lucide-react";
+import { memo, useEffect, useRef, useState, type FormEvent } from "react";
+import { Send } from "lucide-react";
 import { sendDirectMessage } from "@/app/actions";
 
 type Message = {
@@ -13,6 +13,17 @@ type Message = {
   read_at: string | null;
   pending?: boolean;
 };
+
+const MessageBubble = memo(function MessageBubble({ message, userId }: { message: Message; userId: string }) {
+  return (
+    <article className={`message-bubble ${message.sender_id === userId ? "message-outgoing" : "message-incoming"}`}>
+      <p>{message.body}</p>
+      {message.pending
+        ? <span className="message-pending" role="status">Sending…</span>
+        : <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>}
+    </article>
+  );
+});
 
 export function ConversationThread({
   initialMessages,
@@ -27,10 +38,10 @@ export function ConversationThread({
 }) {
   const [messages, setMessages] = useState(initialMessages);
   const [body, setBody] = useState("");
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef("");
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -41,7 +52,7 @@ export function ConversationThread({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const messageBody = body.trim();
-    if (!messageBody || pending) return;
+    if (!messageBody) return;
 
     const optimisticId = crypto.randomUUID();
     const optimisticMessage: Message = {
@@ -55,14 +66,17 @@ export function ConversationThread({
     };
     setMessages((current) => [...current, optimisticMessage]);
     setBody("");
+    bodyRef.current = "";
     setError("");
-    setPending(true);
 
     try {
       const result = await sendDirectMessage(recipientId, messageBody);
       if (result.error || !result.message) {
         setMessages((current) => current.filter((message) => message.id !== optimisticId));
-        setBody(messageBody);
+        if (!bodyRef.current) {
+          setBody(messageBody);
+          bodyRef.current = messageBody;
+        }
         setError(result.error || "Message could not be saved. Please try again.");
         return;
       }
@@ -72,10 +86,11 @@ export function ConversationThread({
       textareaRef.current?.focus();
     } catch {
       setMessages((current) => current.filter((message) => message.id !== optimisticId));
-      setBody(messageBody);
+      if (!bodyRef.current) {
+        setBody(messageBody);
+        bodyRef.current = messageBody;
+      }
       setError("Message could not be sent. Check your connection and try again.");
-    } finally {
-      setPending(false);
     }
   }
 
@@ -83,12 +98,7 @@ export function ConversationThread({
     <>
       <section className="message-thread" aria-label={`Conversation with ${creatorName}`} aria-live="polite">
         {messages.length ? messages.map((message) => (
-          <article className={`message-bubble ${message.sender_id === userId ? "message-outgoing" : "message-incoming"}`} key={message.id}>
-            <p>{message.body}</p>
-            {message.pending
-              ? <span className="message-pending" role="status">Sending…</span>
-              : <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>}
-          </article>
+          <MessageBubble key={message.id} message={message} userId={userId} />
         )) : <p className="thread-empty">Your messages to {creatorName} are private. Start the conversation below.</p>}
         <div ref={endRef} />
       </section>
@@ -98,18 +108,20 @@ export function ConversationThread({
             ref={textareaRef}
             name="body"
             value={body}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => {
+              bodyRef.current = event.target.value;
+              setBody(event.target.value);
+            }}
             maxLength={3000}
             placeholder={`Message ${creatorName}…`}
             aria-label="Message"
             required
-            disabled={pending}
           />
           <span className="message-character-count">{body.length}/3000</span>
         </div>
-        <button type="submit" className="button button-dark" aria-label="Send message" aria-busy={pending} disabled={pending || !body.trim()}>
-          {pending ? <LoaderCircle className="spin" size={16} /> : <Send size={16} />}
-          {pending ? "Sending…" : "Send"}
+        <button type="submit" className="button button-dark" aria-label="Send message" disabled={!body.trim()}>
+          <Send size={16} />
+          Send
         </button>
       </form>
       {error && <p className="message-compose-error" role="alert">{error}</p>}

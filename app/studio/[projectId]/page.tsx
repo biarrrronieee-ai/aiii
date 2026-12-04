@@ -12,6 +12,7 @@ import { ProcessAssetManager } from "@/components/process-asset-manager";
 import { StudioSaveStatusProvider, StudioUnsavedIndicator } from "@/components/studio-save-status";
 import { StudioErrorBoundary } from "@/components/studio/studio-error-boundary";
 import { ChapterExplorer } from "@/components/studio/chapter-explorer";
+import { StudioTimeline } from "@/components/studio/studio-timeline";
 
 export const dynamic = "force-dynamic";
 
@@ -124,6 +125,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
             <div className="studio-feature-anchor" id="page-editor">
               <StudioErrorBoundary label="page editor"><PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} /></StudioErrorBoundary>
             </div>
+            <StudioTimeline key={currentChapter.id} projectId={project.id} chapters={ordered} activeChapterId={currentChapter.id} activePageId={page.id} canCreate={isOwner} />
             <div className="studio-feature-anchor" id="call-room">
               <ProjectCallRoom projectId={project.id} userId={user.id} displayName={displayName} />
             </div>

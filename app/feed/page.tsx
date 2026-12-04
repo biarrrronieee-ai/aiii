@@ -1,13 +1,14 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, Filter, Heart, MessageCircle, Send, UserPlus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Filter, MessageCircle, Plus, Send, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { Notice } from "@/components/notice";
-import { addProjectComment, requestCreatorConnection, toggleProjectLike } from "@/app/actions";
+import { addProjectComment, requestCreatorConnection } from "@/app/actions";
 import { CreatorSafetyControls } from "@/components/creator-safety-controls";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { FeedSearchInput } from "@/components/feed-search-input";
+import { OptimisticLikeButton } from "@/components/optimistic-like-button";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +102,28 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <div><span className="eyebrow">Community</span><h1>Discover</h1><p>Published projects and latest chapters from creators.</p></div>
           {user && <Link className="button button-accent" href="/dashboard">Create work <ArrowUpRight size={15} /></Link>}
         </div>
+        <section className="feed-stories" aria-label="Featured creators">
+          <Link className="feed-story feed-story-create" href={user ? "/dashboard" : "/try-studio"}>
+            <span className="feed-story-avatar"><Plus size={20} /></span>
+            <span>Your chapter</span>
+          </Link>
+          {[...new Map(feedItems.map((item) => [item.project.owner_id, {
+            id: item.project.owner_id,
+            slug: item.project.slug,
+            name: creatorNames.get(item.project.owner_id) || "Creator",
+            chapter: item.latestChapter,
+          }] as const))).values()].slice(0, 8).map((creator) => (
+            <Link className="feed-story" href={creator.chapter ? `/read/${creator.slug}/${creator.chapter.chapter_number}` : `/creators/${creator.id}`} key={creator.id}>
+              <span className="feed-story-avatar">{creator.name.slice(0, 1).toUpperCase()}</span>
+              <span>{creator.name}</span>
+            </Link>
+          ))}
+        </section>
+        <Link className="feed-composer" href={user ? "/dashboard" : "/login"}>
+          <span className="feed-composer-avatar">{user ? (typeof user.user_metadata.display_name === "string" ? user.user_metadata.display_name.slice(0, 1).toUpperCase() : "Y") : "✦"}</span>
+          <span>Share a WIP panel or publish an update…</span>
+          <span className="feed-composer-action"><Plus size={17} />Create post</span>
+        </Link>
         <form className="feed-filters" action="/feed" role="search">
           <label><span>Search stories</span><FeedSearchInput defaultValue={query} /></label>
           <label><span>Genre</span><select name="genre" defaultValue={genre}><option value="">All genres</option>{genres.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -120,26 +143,29 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
                   : `/read/${project.slug}/1`;
                 return (
                   <article className="feed-card" key={project.id}>
+                    <header className="feed-card-header">
+                      <Link className="feed-author-avatar" href={`/creators/${project.owner_id}`} aria-label={`${creatorNames.get(project.owner_id) || "Creator"} profile`}>
+                        {(creatorNames.get(project.owner_id) || "C").slice(0, 1).toUpperCase()}
+                      </Link>
+                      <div className="feed-card-author"><Link className="feed-author" href={`/creators/${project.owner_id}`}>{creatorNames.get(project.owner_id) || "Creator"}</Link><span>Creator · {project.genre} · Recently updated</span></div>
+                      <details className="feed-more-menu">
+                        <summary aria-label={`More options for ${project.title}`}>•••</summary>
+                        <div><Link href={projectLink}>Open chapter</Link><Link href={`/creators/${project.owner_id}`}>Creator profile</Link></div>
+                      </details>
+                    </header>
                     <Link className="feed-cover" href={projectLink} aria-label={`Open ${project.title}`}>
                       {coverUrl
                         ? <Image src={coverUrl} alt={`${project.title} cover`} width={420} height={560} unoptimized />
                         : <div className="feed-cover-empty"><span>{project.title.slice(0, 1).toUpperCase()}</span><small>No artwork yet</small></div>}
                       <span className="feed-cover-genre">{project.genre}</span>
+                      <span className="feed-cover-cta">Read {latestChapter?.title ?? "chapter"} <ArrowRight size={14} /></span>
                     </Link>
                     <div className="feed-card-body">
-                      <div className="feed-card-meta">
-                        <Link className="feed-author" href={`/creators/${project.owner_id}`}>{creatorNames.get(project.owner_id) || "Creator"}</Link>
-                      </div>
                       <Link href={projectLink}><h2>{project.title}</h2></Link>
                       {project.description && <p className="feed-description">{project.description}</p>}
                       {latestChapter && <Link className="feed-chapter" href={projectLink}>{latestChapter.title} <ArrowUpRight size={13} /></Link>}
                       <div className="feed-actions">
-                        <form action={toggleProjectLike}>
-                          <input type="hidden" name="project_id" value={project.id} />
-                          <PendingSubmitButton className={`feed-action ${liked ? "active" : ""}`} aria-label={liked ? "Unlike project" : "Like project"} pendingLabel="Updating…">
-                            <Heart size={16} fill={liked ? "currentColor" : "none"} /> {projectLikes.length}
-                          </PendingSubmitButton>
-                        </form>
+                        <OptimisticLikeButton key={project.id} projectId={project.id} initialLiked={liked} initialCount={projectLikes.length} />
                         <span className="feed-action"><MessageCircle size={16} /> {projectComments.length}</span>
                         {user && user.id !== project.owner_id && (
                           connection?.status === "accepted" ? (

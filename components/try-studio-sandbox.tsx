@@ -189,7 +189,6 @@ function TryStudioSandboxContent({ compact }: { compact: boolean }) {
         lastPersistedAtRef.current = updatedAt;
         void saveSandboxDraft({ tab, script, layout, bubbles, canvas: canvasBlob, updatedAt })
           .then(() => {
-            window.localStorage.setItem("studio-sandbox-meta", String(updatedAt));
             setStorageError("");
             notifyPwaSnackbar("Saved locally to device");
           })

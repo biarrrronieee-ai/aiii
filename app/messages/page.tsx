@@ -48,24 +48,35 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         <header className="social-page-heading"><div><span className="eyebrow">Private conversations</span><h1>Messages</h1><p>Message creators after they accept your connection request.</p></div></header>
         {error && <Notice error={error} />}
         {conversations.length ? (
-          <section className="conversation-list" aria-label="Conversations">
-            {conversations.map((conversation) => (
-              <Link className={`conversation-row ${conversation.unread ? "conversation-unread" : ""}`} href={`/messages/${conversation.creatorId}`} key={conversation.creatorId}>
-                <span className="conversation-avatar">{conversation.name.slice(0, 1).toUpperCase()}</span>
-                <span className="conversation-copy">
-                  <span className="conversation-name-row">
-                    <strong>{conversation.name}</strong>
-                    {conversation.unread > 0 && <span className="conversation-unread-count" role="status">{conversation.unread > 99 ? "99+" : conversation.unread} unread</span>}
+          <>
+            <section className="active-creators" aria-label="Connected creators">
+              <h2>Creators</h2>
+              <div>{conversations.slice(0, 10).map((conversation) => (
+                <Link href={`/messages/${conversation.creatorId}`} key={conversation.creatorId} className="active-creator">
+                  <span className="conversation-avatar">{conversation.name.slice(0, 1).toUpperCase()}<i /></span>
+                  <span>{conversation.name}</span>
+                </Link>
+              ))}</div>
+            </section>
+            <section className="conversation-list" aria-label="Conversations">
+              {conversations.map((conversation) => (
+                <Link className={`conversation-row ${conversation.unread ? "conversation-unread" : ""}`} href={`/messages/${conversation.creatorId}`} key={conversation.creatorId}>
+                  <span className="conversation-avatar">{conversation.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="conversation-copy">
+                    <span className="conversation-name-row">
+                      <strong>{conversation.name}</strong>
+                      {conversation.unread > 0 && <span className="conversation-unread-count" role="status">{conversation.unread > 99 ? "99+" : conversation.unread} unread</span>}
+                    </span>
+                    <small>{conversation.latest?.body ?? "You are connected. Start a conversation."}</small>
                   </span>
-                  <small>{conversation.latest?.body ?? "You are connected. Start a conversation."}</small>
-                </span>
-                <span className="conversation-meta">
-                  {conversation.latest && <time dateTime={conversation.latest.created_at}>{new Date(conversation.latest.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>}
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </span>
-              </Link>
-            ))}
-          </section>
+                  <span className="conversation-meta">
+                    {conversation.latest && <time dateTime={conversation.latest.created_at}>{new Date(conversation.latest.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>}
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </section>
+          </>
         ) : (
           <div className="social-empty"><MessageCircle size={22} /><h2>No conversations yet</h2><p>Send a connection request from a creator’s project in the feed. You can message once it is accepted.</p><Link className="button button-dark" href="/feed"><Compass size={15} aria-hidden="true" />Browse the feed</Link></div>
         )}
