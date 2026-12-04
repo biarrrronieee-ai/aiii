@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BookOpen, Layers3, PenLine } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { FeaturedChaptersCarousel, type FeaturedChapter } from "@/components/featured-chapters-carousel";
-import { TryStudioSandbox } from "@/components/try-studio-sandbox";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/utils";
 
@@ -65,7 +64,7 @@ export default async function HomePage() {
   const workspaceHref = user ? "/dashboard" : "/signup";
   const workspaceLabel = user ? "Open workspace" : "Create account";
   const demoHref = user ? "/feed" : "/try-studio";
-  const demoLabel = user ? "Explore published stories" : "Try without signing up";
+  const demoLabel = user ? "Explore published stories" : "Open Sandbox";
   return (
     <main>
       <SiteHeader currentUser={user} currentMode="studio" />
@@ -80,9 +79,6 @@ export default async function HomePage() {
           </div>
           <div className="hero-proof"><p>{user ? <>Return to your projects and continue creating.<br /><b>Your work stays private until you publish.</b></> : <>Explore the editor, arrange panels, and preview a chapter.<br /><b>Your sandbox work stays in this browser.</b></>}</p></div>
         </div>
-        {user
-          ? <div className="hero-preview"><div className="hero-workspace-card"><span className="eyebrow">YOUR CREATOR WORKSPACE</span><h2>Pick up where your story left off.</h2><p>Your projects, scripts, artwork, and publishing tools are ready in one place.</p><Link className="button button-dark" href="/dashboard">Go to your projects <ArrowRight size={16} /></Link></div></div>
-          : <div className="hero-preview" aria-label="Interactive preview of the creator studio"><TryStudioSandbox compact /></div>}
       </section>
       <div className="ticker" aria-label="Studio features"><div className="ticker-track"><span>WRITE WITH INTENTION</span><i>✳</i><span>DRAW YOUR OWN WORLD</span><i>✳</i><span>PUBLISH AT YOUR PACE</span><i>✳</i><span>WRITE WITH INTENTION</span><i>✳</i><span>DRAW YOUR OWN WORLD</span><i>✳</i><span>PUBLISH AT YOUR PACE</span></div></div>
       <section className="intro-section" id="features">

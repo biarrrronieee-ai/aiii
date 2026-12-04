@@ -12,6 +12,7 @@ import { ProjectCallRoom } from "@/components/project-call-room";
 import { ScheduleReleases } from "@/components/schedule-releases";
 import { ProcessAssetManager } from "@/components/process-asset-manager";
 import { StudioSaveStatusProvider, StudioUnsavedIndicator } from "@/components/studio-save-status";
+import { StudioErrorBoundary } from "@/components/studio/studio-error-boundary";
 
 export const dynamic = "force-dynamic";
 
@@ -126,7 +127,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
               <a href="#publish-controls">Preview &amp; publish</a>
             </nav>
             <div className="studio-feature-anchor" id="page-editor">
-              <PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} />
+              <StudioErrorBoundary label="page editor"><PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} /></StudioErrorBoundary>
             </div>
             <div className="studio-feature-anchor" id="call-room">
               <ProjectCallRoom projectId={project.id} userId={user.id} displayName={displayName} />

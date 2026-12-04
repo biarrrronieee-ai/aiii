@@ -4,6 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowDownRight, ArrowRight, BookOpen, Brush, Download, Globe2, LayoutPanelTop, LogIn, Redo2, RotateCcw, Save, Type, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
+import { loadSandboxDraft, saveSandboxDraft } from "@/lib/studio/sandbox-persistence";
+import { StudioErrorBoundary } from "@/components/studio/studio-error-boundary";
+import { notifyPwaSnackbar } from "@/lib/pwa-notifications";
 
 type DemoTab = "script" | "panels" | "reader";
 type PanelLayout = "single" | "two" | "three";
@@ -81,15 +84,30 @@ function drawSpeechBubble(context: CanvasRenderingContext2D, text: string, point
 }
 
 export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
+  return (
+    <StudioErrorBoundary label="sandbox editor">
+      <TryStudioSandboxContent compact={compact} />
+    </StudioErrorBoundary>
+  );
+}
+
+function TryStudioSandboxContent({ compact }: { compact: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
   const canvasReadyRef = useRef(false);
+  const activeCanvasPointerRef = useRef<{ canvas: HTMLCanvasElement; pointerId: number } | null>(null);
+  const activeBubblePointerRef = useRef<{ element: HTMLButtonElement; pointerId: number } | null>(null);
+  const persistenceRevisionRef = useRef(0);
+  const lastPersistedAtRef = useRef(0);
+  const previewRevisionRef = useRef(0);
+  const previewUrlRef = useRef("");
+  const [canvasRevision, setCanvasRevision] = useState(0);
   const historyRef = useRef<{ past: CanvasSnapshot[]; future: CanvasSnapshot[] }>({ past: [], future: [] });
   const [tab, setTab] = useState<DemoTab>("script");
+  const [sheetExpanded, setSheetExpanded] = useState(true);
   const [layout, setLayout] = useState<PanelLayout>("three");
   const [script, setScript] = useState(starterScript);
   const [previewImage, setPreviewImage] = useState("");
-  const [canvasData, setCanvasData] = useState<string | null>(null);
   const [bubbles, setBubbles] = useState<SpeechBubble[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [zoom, setZoom] = useState(100);
@@ -98,74 +116,120 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
   const [authIntent, setAuthIntent] = useState<"save" | "publish" | null>(null);
   const [storageError, setStorageError] = useState("");
   const movingBubbleRef = useRef<{ id: string; x: number; y: number; clientX: number; clientY: number } | null>(null);
+  const sheetStartYRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    const canvasPointer = activeCanvasPointerRef.current;
+    if (canvasPointer?.canvas.hasPointerCapture(canvasPointer.pointerId)) {
+      canvasPointer.canvas.releasePointerCapture(canvasPointer.pointerId);
+    }
+    const bubblePointer = activeBubblePointerRef.current;
+    if (bubblePointer?.element.hasPointerCapture(bubblePointer.pointerId)) {
+      bubblePointer.element.releasePointerCapture(bubblePointer.pointerId);
+    }
+    drawingRef.current = false;
+    movingBubbleRef.current = null;
+    previewRevisionRef.current += 1;
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
 
   useEffect(() => {
-    try {
-      const savedDraft = window.localStorage.getItem("studio-sandbox-draft");
-      if (savedDraft) {
-        const draft = JSON.parse(savedDraft) as { script?: unknown; layout?: unknown; canvas?: unknown; bubbles?: unknown };
-        if (typeof draft.script === "string") setScript(draft.script);
-        if (draft.layout === "single" || draft.layout === "two" || draft.layout === "three") setLayout(draft.layout);
-        if (typeof draft.canvas === "string") setCanvasData(draft.canvas);
-        if (Array.isArray(draft.bubbles) && draft.bubbles.every((bubble) =>
-          bubble && typeof bubble === "object"
-          && typeof bubble.id === "string" && typeof bubble.text === "string"
-          && typeof bubble.x === "number" && typeof bubble.y === "number"
-        )) setBubbles(draft.bubbles as SpeechBubble[]);
-      } else {
-        const savedScript = window.localStorage.getItem("studio-sandbox-script");
-        if (savedScript) setScript(savedScript);
+    let cancelled = false;
+    loadSandboxDraft().then((draft) => {
+      if (cancelled) return;
+      if (draft) {
+        lastPersistedAtRef.current = draft.updatedAt;
+        setTab(draft.tab);
+        setScript(draft.script);
+        setLayout(draft.layout);
+        setBubbles(draft.bubbles);
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d");
+        if (draft.canvas && canvas && context) {
+          const image = new window.Image();
+          const objectUrl = URL.createObjectURL(draft.canvas);
+          image.onload = () => {
+            if (!cancelled) {
+              context.drawImage(image, 0, 0);
+              canvasReadyRef.current = true;
+              updatePreview(canvas, draft.bubbles);
+            }
+            URL.revokeObjectURL(objectUrl);
+            if (!cancelled) setHydrated(true);
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            if (!cancelled) {
+              setStorageError("The saved canvas could not be restored. A fresh page is ready.");
+              setHydrated(true);
+            }
+          };
+          image.src = objectUrl;
+          return;
+        }
       }
-    } catch {
-      setStorageError("Your saved browser draft could not be read. You can continue editing this session.");
-    }
-    setHydrated(true);
+      if (!cancelled) setHydrated(true);
+    }).catch((error: unknown) => {
+      if (!cancelled) {
+        setStorageError(error instanceof Error ? error.message : "The local draft could not be read.");
+        setHydrated(true);
+      }
+    });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      window.localStorage.setItem("studio-sandbox-draft", JSON.stringify({ script, layout, canvas: canvasData, bubbles }));
-      setStorageError("");
-    } catch {
-      setStorageError("This browser could not save the latest changes. Check available local storage.");
-    }
-  }, [script, layout, canvasData, bubbles, hydrated]);
+    const revision = ++persistenceRevisionRef.current;
+    const timeout = window.setTimeout(() => {
+      const canvas = canvasRef.current;
+      const persist = (canvasBlob: Blob | null) => {
+        if (revision !== persistenceRevisionRef.current) return;
+        const updatedAt = Math.max(Date.now(), lastPersistedAtRef.current + 1);
+        lastPersistedAtRef.current = updatedAt;
+        void saveSandboxDraft({ tab, script, layout, bubbles, canvas: canvasBlob, updatedAt })
+          .then(() => {
+            window.localStorage.setItem("studio-sandbox-meta", String(updatedAt));
+            setStorageError("");
+            notifyPwaSnackbar("Saved locally to device");
+          })
+          .catch((error: unknown) => {
+            setStorageError(error instanceof Error ? error.message : "This browser could not save the latest changes.");
+          });
+      };
+      if (!canvas || !canvasReadyRef.current) {
+        persist(null);
+        return;
+      }
+      canvas.toBlob((blob) => {
+        if (revision !== persistenceRevisionRef.current) return;
+        if (!blob) {
+          setStorageError("The canvas could not be saved locally. Try again after making a small edit.");
+          return;
+        }
+        persist(blob);
+      }, "image/png");
+    }, 450);
+    return () => {
+      window.clearTimeout(timeout);
+      persistenceRevisionRef.current += 1;
+    };
+  }, [tab, script, layout, bubbles, hydrated, canvasRevision]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context || !hydrated) return;
     if (canvasReadyRef.current) return;
-    if (canvasData) {
-      const image = new window.Image();
-      image.onload = () => {
-        context.clearRect(0, 0, canvasWidth, canvasHeight);
-        context.drawImage(image, 0, 0);
-        canvasReadyRef.current = true;
-        const composite = composePreview(canvas, bubbles);
-        setPreviewImage(composite);
-      };
-      image.onerror = () => {
-        drawPanelLayout(context, layout);
-        canvasReadyRef.current = true;
-        setStorageError("The saved canvas could not be restored. A fresh page is ready.");
-        setPreviewImage(composePreview(canvas, bubbles));
-        setCanvasData(canvas.toDataURL("image/png"));
-      };
-      image.src = canvasData;
-    } else {
-      drawPanelLayout(context, layout);
-      canvasReadyRef.current = true;
-      setPreviewImage(composePreview(canvas, bubbles));
-    }
-  }, [hydrated, canvasData, layout, bubbles]);
+    drawPanelLayout(context, layout);
+    canvasReadyRef.current = true;
+    updatePreview(canvas, bubbles);
+  }, [hydrated, layout, bubbles]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !canvasReadyRef.current) return;
-    setPreviewImage(composePreview(canvas, bubbles));
-    setCanvasData(canvas.toDataURL("image/png"));
+    updatePreview(canvas, bubbles);
   }, [bubbles]);
 
   function pointFromEvent(event: PointerEvent<HTMLCanvasElement> | DragEvent<HTMLCanvasElement>) {
@@ -181,9 +245,22 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
   function refreshPreview() {
     const canvas = canvasRef.current;
     if (canvas) {
-      setPreviewImage(composePreview(canvas, bubbles));
-      setCanvasData(canvas.toDataURL("image/png"));
+      updatePreview(canvas, bubbles);
+      setCanvasRevision((revision) => revision + 1);
     }
+  }
+
+  function updatePreview(canvas: HTMLCanvasElement, currentBubbles: SpeechBubble[]) {
+    const revision = ++previewRevisionRef.current;
+    void composePreview(canvas, currentBubbles).then((blob) => {
+      if (!blob || revision !== previewRevisionRef.current) return;
+      const nextUrl = URL.createObjectURL(blob);
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = nextUrl;
+      setPreviewImage(nextUrl);
+    }).catch((error: unknown) => {
+      setStorageError(error instanceof Error ? error.message : "The reader preview could not be updated.");
+    });
   }
 
   function rememberCanvas() {
@@ -205,16 +282,8 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
       context.clearRect(0, 0, canvasWidth, canvasHeight);
       context.drawImage(image, 0, 0);
       setBubbles(snapshot.bubbles);
-      const composite = document.createElement("canvas");
-      composite.width = canvasWidth;
-      composite.height = canvasHeight;
-      const compositeContext = composite.getContext("2d");
-      if (compositeContext) {
-        compositeContext.drawImage(canvas, 0, 0);
-        snapshot.bubbles.forEach((bubble) => drawSpeechBubble(compositeContext, bubble.text, bubble));
-        setPreviewImage(composite.toDataURL("image/png"));
-      }
-      setCanvasData(canvas.toDataURL("image/png"));
+      updatePreview(canvas, snapshot.bubbles);
+      setCanvasRevision((revision) => revision + 1);
     };
     image.src = snapshot.image;
   }
@@ -247,8 +316,8 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
     rememberCanvas();
     drawPanelLayout(context, layout);
     setBubbles([]);
-    setPreviewImage(context.canvas.toDataURL("image/png"));
-    setCanvasData(context.canvas.toDataURL("image/png"));
+    updatePreview(context.canvas, []);
+    setCanvasRevision((revision) => revision + 1);
   }
 
   function startDrawing(event: PointerEvent<HTMLCanvasElement>) {
@@ -259,6 +328,7 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
     rememberCanvas();
     drawingRef.current = true;
     canvas.setPointerCapture(event.pointerId);
+    activeCanvasPointerRef.current = { canvas, pointerId: event.pointerId };
     context.beginPath();
     context.moveTo(point.x, point.y);
     context.strokeStyle = "#3f615c";
@@ -276,7 +346,10 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
     context.stroke();
   }
 
-  function finishDrawing() {
+  function finishDrawing(event: PointerEvent<HTMLCanvasElement>) {
+    const canvas = event.currentTarget;
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    activeCanvasPointerRef.current = null;
     if (!drawingRef.current) return;
     drawingRef.current = false;
     refreshPreview();
@@ -297,6 +370,7 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
     event.stopPropagation();
     rememberCanvas();
     event.currentTarget.setPointerCapture(event.pointerId);
+    activeBubblePointerRef.current = { element: event.currentTarget, pointerId: event.pointerId };
     movingBubbleRef.current = { id: bubble.id, x: bubble.x, y: bubble.y, clientX: event.clientX, clientY: event.clientY };
   }
 
@@ -312,8 +386,29 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
       : bubble));
   }
 
-  function finishMovingBubble() {
+  function finishMovingBubble(event: PointerEvent<HTMLButtonElement>) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    activeBubblePointerRef.current = null;
     movingBubbleRef.current = null;
+  }
+
+  function startSheetDrag(event: PointerEvent<HTMLDivElement>) {
+    sheetStartYRef.current = event.clientY;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function finishSheetDrag(event: PointerEvent<HTMLDivElement>) {
+    if (sheetStartYRef.current !== null) {
+      const deltaY = event.clientY - sheetStartYRef.current;
+      if (deltaY > 40) setSheetExpanded(false);
+      if (deltaY < -40) setSheetExpanded(true);
+    }
+    sheetStartYRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   }
 
   function changeLayout(nextLayout: PanelLayout) {
@@ -364,7 +459,7 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
         </div>
         {compact
           ? <Link className="try-studio-open" href="/try-studio">Open sandbox <ArrowRight size={14} /></Link>
-          : <span className="try-studio-save">{storageError || "Saved privately in this browser"}</span>}
+          : <span className="try-studio-save">{storageError || "Saved locally to device"}</span>}
       </header>
       <div className="try-studio-toolbar" aria-label="Canvas tools">
         <div className="try-studio-zoom-controls">
@@ -386,7 +481,13 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
         <button type="button" className={tab === "reader" ? "active" : ""} onClick={() => setTab("reader")}><BookOpen size={15} /><span>03. Reader Preview</span></button>
       </nav>
       <div className={`try-studio-workspace ${tab === "reader" ? "reader-mode" : ""}`}>
-        <section className="try-studio-tools">
+        <section className={`try-studio-tools ${sheetExpanded ? "is-expanded" : "is-collapsed"}`}>
+          <div className="try-studio-sheet-grip" onPointerDown={startSheetDrag} onPointerUp={finishSheetDrag} onPointerCancel={finishSheetDrag} aria-label="Drag to expand or collapse editing tools">
+            <span />
+          </div>
+          <button type="button" className="try-studio-sheet-toggle" onClick={() => setSheetExpanded((expanded) => !expanded)} aria-expanded={sheetExpanded}>
+            {sheetExpanded ? "Hide editor tools" : "Edit script & tools"}
+          </button>
           {tab === "script" && (
             <>
               <div className="try-studio-tool-heading"><span className="eyebrow">01 / WRITE</span><strong>Scene script</strong><small>Drag a line onto the canvas to make a speech bubble.</small></div>
@@ -473,7 +574,7 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
         </section>
       </div>
       <footer className="try-studio-footer">
-        <span>{storageError || "Saved locally — this browser only"}</span>
+        <span role="status">{storageError || "Saved locally to device"}</span>
         <button type="button" onClick={() => setAuthIntent("save")}>Save to Cloud <ArrowRight size={13} /></button>
       </footer>
       {authIntent && (
@@ -496,13 +597,13 @@ export function TryStudioSandbox({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function composePreview(canvas: HTMLCanvasElement, bubbles: SpeechBubble[]) {
+function composePreview(canvas: HTMLCanvasElement, bubbles: SpeechBubble[]): Promise<Blob | null> {
   const composite = document.createElement("canvas");
   composite.width = canvasWidth;
   composite.height = canvasHeight;
   const context = composite.getContext("2d");
-  if (!context) return canvas.toDataURL("image/png");
+  if (!context) return Promise.resolve(null);
   context.drawImage(canvas, 0, 0);
   bubbles.forEach((bubble) => drawSpeechBubble(context, bubble.text, bubble));
-  return composite.toDataURL("image/png");
+  return new Promise((resolve) => composite.toBlob(resolve, "image/png"));
 }

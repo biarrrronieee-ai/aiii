@@ -12,7 +12,8 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Reader bookmarks, automatic reading progress, creator profiles, and creator/story search
 - Private chapter previews, community reporting/blocking, and community guidelines
 - Creator connection requests, private direct messages, and activity notifications
-- A no-signup local studio sandbox with autosaved script, canvas, and draggable dialogue bubbles; workflow tabs, undo/redo, export, and sign-in prompts for cloud save or publishing; featured chapters and a vertical reader preview
+- A no-signup local studio sandbox with debounced IndexedDB autosave for script, canvas blobs, layout, workflow tab, and draggable dialogue bubbles; workflow tabs, undo/redo, export, and sign-in prompts for cloud save or publishing; featured chapters and a vertical reader preview
+- An Android-first installable app shell with a compact top bar, four-destination bottom navigation, theme toggle, touch-sized controls, and a centered device-frame preview on larger displays
 - A dark creative workspace with Studio/Feed mode switching and a floating AI support chat for signed-in members
 - Script-only or canvas-only collaborators, private voice/video calls, scheduled chapter releases, and creator process artwork
 - In-app customer support requests with admin replies and email contact fallback
@@ -136,4 +137,4 @@ Supabase Auth applies its configured authentication rate limits. Publishing is a
 
 ## Current MVP boundaries
 
-The drawing canvas supports a single raster layer per page and imports images onto that canvas; it is not a full illustration suite. The no-signup sandbox saves script text only in the current browser and does not upload or publish work. Calls are unrecorded peer-to-peer media; the other participant may see your network address, and networks that block direct WebRTC connections may need a TURN relay. Scheduled publishing requires the Supabase migration, Vercel cron support, `CRON_SECRET`, and a server-only service-role key. Comments, payments, analytics, and custom domains are not included. The app requires a configured Supabase project for account and creator routes.
+The drawing canvas supports a single raster layer per page and imports images onto that canvas; it is not a full illustration suite. The no-signup sandbox keeps its local script, canvas, layout, workflow tab, and dialogue bubbles on this device in IndexedDB. It does not upload or publish sandbox work; the cloud-save and publish actions direct creators to sign in or create an account. Calls are unrecorded peer-to-peer media; the other participant may see your network address, and networks that block direct WebRTC connections may need a TURN relay. Scheduled publishing requires the Supabase migration, Vercel cron support, `CRON_SECRET`, and a server-only service-role key. Comments, payments, analytics, and custom domains are not included. The app requires a configured Supabase project for account and creator routes.

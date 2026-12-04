@@ -3,6 +3,7 @@ import type { Viewport } from "next";
 import { Inter, DM_Serif_Display, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { PwaRuntime } from "@/components/pwa-runtime";
+import { PwaAppShell } from "@/components/pwa-app-shell";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -32,6 +33,7 @@ export const viewport: Viewport = {
   themeColor: "#FAF8F5",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -41,7 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Script id="theme-initializer" strategy="beforeInteractive">
           {`(() => { let theme; try { const saved = localStorage.getItem("mangamanhwa-theme"); theme = saved === "light" || saved === "dark" ? saved : null; } catch {} theme ||= window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; const root = document.documentElement; root.dataset.theme = theme; root.classList.toggle("dark", theme === "dark"); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", theme === "dark" ? "#0D0F12" : "#FAF8F5"); })();`}
         </Script>
-        {children}
+        <PwaAppShell>{children}</PwaAppShell>
         <PwaRuntime />
       </body>
     </html>

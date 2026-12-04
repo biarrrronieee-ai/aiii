@@ -3513,3 +3513,732 @@ html[data-theme="light"] .editor-saved-button {
     animation: none;
   }
 }
+
+/* Android-first app shell */
+:root {
+  --md-sys-color-surface: #faf8f5;
+  --md-sys-color-surface-container: #f0ede8;
+  --md-sys-color-primary: #6750a4;
+  --md-sys-color-secondary-container: #e8def8;
+  --md-sys-color-on-surface: #1d1b20;
+}
+
+.dark {
+  --md-sys-color-surface: #0d0f12;
+  --md-sys-color-surface-container: #15181e;
+  --md-sys-color-primary: #d0bcff;
+  --md-sys-color-secondary-container: #4a4458;
+  --md-sys-color-on-surface: #e6e1e5;
+}
+
+html,
+body {
+  min-height: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background: #e9e7e2;
+}
+
+.pwa-app-shell {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  overscroll-behavior-y: none;
+  touch-action: pan-y;
+}
+
+.pwa-app-shell.pwa-reader-mode .pwa-top-app-bar,
+.pwa-app-shell.pwa-reader-mode .pwa-navigation-bar,
+.pwa-app-shell.pwa-reader-mode .pwa-fab {
+  display: none;
+}
+
+.pwa-app-shell.pwa-reader-mode .pwa-content {
+  height: 100%;
+  flex: 1;
+}
+
+.pwa-reader-mode .pwa-content > main {
+  padding-bottom: 0;
+}
+
+.pwa-top-app-bar {
+  z-index: 50;
+  display: flex;
+  min-height: calc(56px + env(safe-area-inset-top));
+  flex: 0 0 calc(56px + env(safe-area-inset-top));
+  align-items: center;
+  gap: 12px;
+  padding: max(env(safe-area-inset-top), 0px) 16px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 94%, var(--md-sys-color-primary));
+}
+
+.pwa-top-app-bar > strong {
+  flex: 1;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pwa-brand-mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-primary);
+}
+
+.pwa-top-app-bar .theme-control {
+  margin: 0;
+}
+
+.pwa-account-button {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pwa-account-menu {
+  position: absolute;
+  z-index: 75;
+  top: calc(60px + env(safe-area-inset-top));
+  right: 8px;
+  width: min(250px, calc(100% - 16px));
+  padding: 8px;
+  display: grid;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 20%);
+}
+
+.pwa-account-menu a,
+.pwa-account-menu form button {
+  min-height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pwa-account-menu a:hover,
+.pwa-account-menu form button:hover {
+  background: var(--md-sys-color-secondary-container);
+}
+
+.pwa-account-menu p {
+  margin: 4px 8px 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pwa-top-app-bar .theme-toggle {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+}
+
+.pwa-top-app-bar .theme-toggle-label {
+  display: none;
+}
+
+.pwa-content {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pwa-content .site-header {
+  display: none;
+}
+
+.pwa-navigation-bar {
+  z-index: 60;
+  display: grid;
+  min-height: calc(80px + env(safe-area-inset-bottom));
+  flex: 0 0 calc(80px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 6px 8px max(env(safe-area-inset-bottom), 4px);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--md-sys-color-surface);
+}
+
+.pwa-navigation-bar a {
+  display: flex;
+  min-width: 48px;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.pwa-nav-indicator {
+  width: 64px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  transition: background-color .18s ease, transform .15s ease;
+}
+
+.pwa-navigation-bar a.active {
+  color: var(--md-sys-color-primary);
+}
+
+.pwa-navigation-bar a.active .pwa-nav-indicator {
+  background: var(--md-sys-color-secondary-container);
+}
+
+.pwa-navigation-bar a:active .pwa-nav-indicator,
+.pwa-fab:active {
+  transform: scale(.98);
+}
+
+.pwa-fab {
+  position: absolute;
+  z-index: 55;
+  right: 16px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  min-height: 48px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 16px;
+  background: var(--md-sys-color-primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 22%);
+  font-size: 13px;
+  font-weight: 650;
+  transition: transform .15s ease, box-shadow .15s ease;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.pwa-snackbar {
+  position: absolute;
+  z-index: 58;
+  right: 16px;
+  bottom: calc(152px + env(safe-area-inset-bottom));
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.pwa-snackbar.is-error {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: white;
+}
+
+.pwa-content > main {
+  padding-bottom: 120px;
+}
+
+.pwa-content .hero-section {
+  min-height: 0;
+  display: block;
+  padding: 28px 20px 24px;
+}
+
+.pwa-content .hero-copy h1 {
+  font-size: clamp(36px, 10vw, 46px);
+  letter-spacing: -1.6px;
+}
+
+.pwa-content .hero-kicker {
+  margin-bottom: 15px;
+}
+
+.pwa-content .hero-description {
+  margin: 14px 0 18px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.pwa-content .hero-ctas {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pwa-content .hero-ctas .button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.pwa-content .hero-proof {
+  margin-top: 16px;
+}
+
+.pwa-content .hero-preview {
+  display: none;
+}
+
+.pwa-content .ticker,
+.pwa-content .intro-section,
+.pwa-content .closing-cta,
+.pwa-content > main > .site-footer {
+  display: none;
+}
+
+.pwa-content .steps-section {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 20px 28px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.pwa-content .steps-section::-webkit-scrollbar {
+  display: none;
+}
+
+.pwa-content .step-card {
+  min-width: min(78vw, 290px);
+  min-height: 168px;
+  padding: 18px;
+  border-radius: 20px;
+  scroll-snap-align: start;
+}
+
+.pwa-content .step-card h3 {
+  font-size: 18px;
+}
+
+.pwa-content .step-card p {
+  font-size: 13px;
+}
+
+.pwa-content .featured-section {
+  padding: 12px 20px 32px;
+}
+
+.pwa-content .featured-heading {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.pwa-content .featured-heading h2 {
+  font-size: 23px;
+}
+
+.pwa-content .featured-actions {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.pwa-content .featured-empty {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  border-radius: 18px;
+}
+
+.pwa-content .featured-empty > div {
+  min-width: calc(100% - 60px);
+}
+
+.pwa-content .try-studio-page {
+  padding: 16px 12px 120px;
+}
+
+.pwa-content .try-studio-back,
+.pwa-content .try-studio-intro,
+.pwa-content .try-studio-save,
+.pwa-content .try-studio-cloud-action,
+.pwa-content .try-studio-publish-action {
+  display: none;
+}
+
+.pwa-content .try-studio {
+  border-radius: 20px;
+}
+
+.pwa-content .try-studio-header {
+  min-height: 56px;
+}
+
+.pwa-content .try-studio-workspace {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.pwa-content .try-studio-tools {
+  order: 2;
+  padding: 16px;
+  border-top: 1px solid var(--border-subtle);
+  border-right: 0;
+  border-radius: 22px 22px 0 0;
+}
+
+.pwa-content .try-studio-sheet-grip {
+  min-height: 48px;
+  display: grid;
+  place-items: start center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.pwa-content .try-studio-sheet-grip > span {
+  width: 32px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--text-muted);
+  opacity: .55;
+}
+
+.pwa-content .try-studio-sheet-toggle {
+  min-height: 48px;
+  margin-bottom: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.pwa-content .try-studio-tools.is-collapsed > :not(.try-studio-sheet-grip):not(.try-studio-sheet-toggle) {
+  display: none;
+}
+
+.pwa-content .try-studio-stage {
+  min-height: 0;
+  padding: 10px;
+}
+
+.pwa-content .try-studio-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pwa-content .try-studio-toolbar-actions {
+  flex-wrap: wrap;
+}
+
+.pwa-content .try-studio-tabs {
+  margin: 8px;
+  padding: 4px;
+  gap: 2px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.pwa-content .try-studio-tabs button {
+  min-height: 48px;
+  flex: 1 0 auto;
+  justify-content: center;
+  border-radius: 9999px;
+  font-size: 11px;
+}
+
+.pwa-content .try-studio-tabs button.active {
+  background: var(--md-sys-color-primary);
+  color: #fff;
+}
+
+.pwa-content .try-studio-tools > textarea,
+.pwa-content .field input,
+.pwa-content .field textarea,
+.pwa-content input,
+.pwa-content select {
+  font-size: 16px;
+}
+
+.pwa-content .try-studio-dialogue-list button,
+.pwa-content .try-studio-layouts button,
+.pwa-content .try-studio-toolbar button {
+  min-height: 48px;
+  font-size: 13px;
+}
+
+.try-studio-sheet-grip,
+.try-studio-sheet-toggle {
+  display: none;
+}
+
+.pwa-content .try-studio-speech-bubble {
+  min-width: 48px;
+  min-height: 48px;
+  touch-action: none;
+}
+
+.pwa-content button:active:not(:disabled),
+.pwa-content .step-card:active,
+.pwa-content .featured-card:active,
+.pwa-content .project-card:active {
+  transform: scale(.98);
+}
+
+.pwa-content .studio-pointer-surface {
+  touch-action: none;
+  user-select: none;
+}
+
+.pwa-content .try-studio-footer {
+  min-height: 48px;
+  font-size: 11px;
+}
+
+.pwa-content .studio-auth-backdrop {
+  z-index: 70;
+}
+
+.pwa-content .studio-auth-modal {
+  width: min(100% - 28px, 420px);
+  border-radius: 24px;
+}
+
+.pwa-content .feed-page,
+.pwa-content .dashboard-main,
+.pwa-content .settings-page,
+.pwa-content .directory-page,
+.pwa-content .creator-profile-page,
+.pwa-content .support-page,
+.pwa-content .social-page {
+  width: 100%;
+  padding: 20px 16px 120px;
+}
+
+.pwa-content .feed-layout,
+.pwa-content .studio-workspace,
+.pwa-content .dashboard-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pwa-content .app-shell {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
+  border: 0;
+}
+
+.pwa-content .app-sidebar {
+  display: none;
+}
+
+.pwa-content .feed-card,
+.pwa-content .project-card,
+.pwa-content .creator-card {
+  border-radius: 20px;
+}
+
+.pwa-content .auth-page {
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 24px 16px 120px;
+  display: block;
+}
+
+.pwa-content .auth-art {
+  display: none;
+}
+
+.pwa-content .auth-card {
+  max-width: 100%;
+  padding: 24px;
+  border-radius: 20px;
+}
+
+.pwa-content .feed-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pwa-content .studio-page {
+  padding: 10px 10px 120px;
+}
+
+.pwa-content .studio-topbar {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pwa-content .studio-workspace {
+  display: flex;
+  flex-direction: column;
+}
+
+.pwa-content .chapter-sidebar {
+  position: static;
+  max-height: 240px;
+  overflow: auto;
+  border-radius: 18px;
+}
+
+.pwa-content .chapter-list a,
+.pwa-content .page-nav-button,
+.pwa-content .editor-page-actions button,
+.pwa-content .studio-feature-nav a {
+  min-height: 48px;
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+}
+
+.pwa-content .studio-feature-nav {
+  overflow-x: auto;
+}
+
+.pwa-content .editor-layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.pwa-content .canvas-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pwa-content .canvas-toolbar .tool-group {
+  flex-wrap: wrap;
+}
+
+.pwa-content .canvas-stage {
+  padding: 8px;
+}
+
+.pwa-content .writing-panel {
+  order: -1;
+}
+
+.pwa-content .empty-studio {
+  padding: 32px 20px;
+}
+
+.studio-error-boundary {
+  padding: 20px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.studio-error-boundary p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.support-fab,
+.floating-chat {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.support-fab {
+  right: auto;
+  left: 16px;
+}
+
+button,
+a,
+[role="tab"],
+.studio-artboard,
+.try-studio-speech-bubble {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="tab"],
+.try-studio-speech-bubble {
+  user-select: none;
+}
+
+textarea,
+input,
+[contenteditable="true"] {
+  user-select: text;
+}
+
+@media (min-width: 640px) {
+  body {
+    display: grid;
+    min-height: 100dvh;
+    place-items: center;
+    padding: 0;
+  }
+
+  .pwa-app-shell {
+    width: min(100vw, 412px);
+    height: 100dvh;
+    border-radius: 32px;
+    box-shadow: 0 18px 70px rgb(24 22 18 / 24%);
+  }
+}
+
+@media (max-width: 639px) {
+  .pwa-app-shell {
+    width: 100vw;
+    height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-nav-indicator,
+  .pwa-fab {
+    transition-duration: .01ms;
+  }
+}

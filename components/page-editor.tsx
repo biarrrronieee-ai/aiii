@@ -56,6 +56,8 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const points = useRef<{ x: number; y: number } | null>(null);
+  const activePointerId = useRef<number | null>(null);
+  const activeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const history = useRef<string[]>([]);
   const historyIndex = useRef(-1);
   const [historyState, setHistoryState] = useState({ index: -1, length: 0 });
@@ -105,6 +107,16 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
   }, [imageUrl, saveSnapshot]);
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => () => {
+    const canvas = activeCanvasRef.current;
+    const pointerId = activePointerId.current;
+    if (canvas && pointerId !== null && canvas.hasPointerCapture(pointerId)) {
+      canvas.releasePointerCapture(pointerId);
+    }
+    activePointerId.current = null;
+    activeCanvasRef.current = null;
+    drawing.current = false;
+  }, []);
 
   const position = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -119,6 +131,8 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
     canvas.setPointerCapture(event.pointerId);
+    activePointerId.current = event.pointerId;
+    activeCanvasRef.current = canvas;
     drawing.current = true;
     points.current = position(event);
     context.beginPath();
@@ -140,13 +154,18 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     context.stroke();
   };
 
-  const onPointerUp = () => {
-    if (!drawing.current) return;
-    drawing.current = false;
-    points.current = null;
-    saveSnapshot();
-    setArtworkDirty(true);
-    setArtStatus("Unsaved artwork");
+  const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (canvas?.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    activePointerId.current = null;
+    activeCanvasRef.current = null;
+    if (drawing.current) {
+      drawing.current = false;
+      points.current = null;
+      saveSnapshot();
+      setArtworkDirty(true);
+      setArtStatus("Unsaved artwork");
+    }
   };
 
   const travelHistory = (direction: -1 | 1) => {

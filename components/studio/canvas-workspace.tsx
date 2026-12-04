@@ -172,6 +172,7 @@ export function CanvasWorkspace({ pageId, initialImageUrl, dialogueText, editabl
   const activeStroke = useRef<StrokePoint[]>([]);
   const lastPoint = useRef<StrokePoint | null>(null);
   const pointerId = useRef<number | null>(null);
+  const activePointerSurface = useRef<HTMLDivElement | null>(null);
   const savedDocumentRef = useRef(false);
   const hasLocalDocumentRef = useRef(false);
   const assetImages = useRef(new Map<string, HTMLImageElement>());
@@ -329,6 +330,14 @@ export function CanvasWorkspace({ pageId, initialImageUrl, dialogueText, editabl
 
   useEffect(() => () => {
     paintTask.current += 1;
+    const pointerSurface = activePointerSurface.current;
+    const activePointerId = pointerId.current;
+    if (pointerSurface && activePointerId !== null && pointerSurface.hasPointerCapture(activePointerId)) {
+      pointerSurface.releasePointerCapture(activePointerId);
+    }
+    pointerId.current = null;
+    activePointerSurface.current = null;
+    activeStroke.current = [];
     for (const image of assetImages.current.values()) {
       if (image.src.startsWith("blob:")) URL.revokeObjectURL(image.src);
     }
@@ -394,6 +403,7 @@ export function CanvasWorkspace({ pageId, initialImageUrl, dialogueText, editabl
     if (!activeLayer || activeLayer.locked) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerId.current = event.pointerId;
+    activePointerSurface.current = event.currentTarget;
     setPointerDown(true);
     const point = pointFromEvent(event);
     activeStroke.current = [point];
@@ -412,6 +422,9 @@ export function CanvasWorkspace({ pageId, initialImageUrl, dialogueText, editabl
 
   const endPointer = (event: PointerEvent<HTMLDivElement>) => {
     if (pointerId.current !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
     const points = activeStroke.current;
     const layer = activeLayer;
     if (layer && points.length) {
@@ -434,6 +447,7 @@ export function CanvasWorkspace({ pageId, initialImageUrl, dialogueText, editabl
     activeStroke.current = [];
     lastPoint.current = null;
     pointerId.current = null;
+    activePointerSurface.current = null;
     setPointerDown(false);
   };
 
