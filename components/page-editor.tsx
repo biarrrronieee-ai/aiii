@@ -5,6 +5,7 @@ import { Brush, Eraser, ImagePlus, LoaderCircle, MessageCircle, Redo2, Save, Und
 import { saveArtworkPath, savePageText } from "@/app/actions";
 import { createClient } from "@/lib/supabase/browser";
 import { useStudioArtworkStatus } from "@/components/studio-save-status";
+import { CanvasWorkspace } from "@/components/studio/canvas-workspace";
 
 type Props = {
   pageId: string;
@@ -67,7 +68,12 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
   const [textStatus, setTextStatus] = useState("All changes saved");
   const [artStatus, setArtStatus] = useState("Canvas ready");
   const [artBusy, setArtBusy] = useState(false);
+  const [layeredWorkspaceOpen, setLayeredWorkspaceOpen] = useState(false);
   const { setArtworkDirty } = useStudioArtworkStatus();
+  const markArtworkDirty = useCallback(() => {
+    setArtworkDirty(true);
+    setArtStatus("Unsaved artwork");
+  }, [setArtworkDirty]);
 
   const saveSnapshot = useCallback(() => {
     const canvas = canvasRef.current;
@@ -208,6 +214,27 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
     }
   };
 
+  const saveLayeredArtwork = async (blob: Blob) => {
+    setArtBusy(true);
+    setArtStatus("Saving artwork…");
+    try {
+      const supabase = createClient();
+      const path = `${userId}/${projectId}/${pageId}.png`;
+      const { error } = await supabase.storage.from("artwork").upload(path, blob, { upsert: true, contentType: "image/png" });
+      if (error) throw error;
+      const result = await saveArtworkPath(pageId, path);
+      if (result.error) throw new Error(result.error);
+      setArtworkDirty(false);
+      setArtStatus("Artwork saved");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to save artwork";
+      setArtStatus(message);
+      throw new Error(message);
+    } finally {
+      setArtBusy(false);
+    }
+  };
+
   const saveText = useCallback(async (nextScript: string, nextDialogue: string) => {
     setTextStatus("Saving…");
     try {
@@ -266,6 +293,7 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
             <span className="toolbar-divider" />
             <label className={`color-control${canEditCanvas ? "" : " disabled"}`} title="Brush color"><input type="color" value={color} onChange={(event) => setColor(event.target.value)} aria-label="Brush color" disabled={!canEditCanvas} /></label>
             <input aria-label="Brush size" className="size-control" type="range" min="1" max="28" value={size} onChange={(event) => setSize(Number(event.target.value))} disabled={!canEditCanvas} />
+            <button type="button" className="button button-quiet button-small" onClick={() => setLayeredWorkspaceOpen(true)}>Layers &amp; panels</button>
           </div>
           <div className="tool-group">
             <label className={`tool-button upload-tool${canEditCanvas ? "" : " disabled"}`} title="Import image">
@@ -296,6 +324,15 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
           />
         </div>
       </section>
+      {layeredWorkspaceOpen && <CanvasWorkspace
+        pageId={pageId}
+        initialImageUrl={imageUrl}
+        dialogueText={dialogue}
+        editable={canEditCanvas}
+        onDirty={markArtworkDirty}
+        onSaveArtwork={saveLayeredArtwork}
+        onClose={() => setLayeredWorkspaceOpen(false)}
+      />}
       {canEditScript && <aside className="writing-panel">
         <div className="writing-panel-head">
           <span className="eyebrow">Page workspace</span>

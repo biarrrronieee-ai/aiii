@@ -20,6 +20,38 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Admin overview, user search, suspend/reactivate controls, and privacy-limited activity history
 - Server actions, Supabase Row Level Security, private storage, and a database publishing rate limit
 
+## Layered creator workspace
+
+The page editor's **Layers & panels** workspace adds a per-page, non-destructive canvas. Install its runtime packages with:
+
+```bash
+npm install zustand three
+npm install -D @types/three
+```
+
+These packages are also recorded in `package.json` and `package-lock.json`; `npm install` is sufficient for a fresh checkout. Dexie is not required: the workspace uses the browser's IndexedDB API directly so drawing history and binary assets stay local without encoding blobs as base64.
+
+The implementation is split into:
+
+```text
+components/studio/
+  canvas-workspace.tsx   layered drawing, history, panel slicing, and export
+  layer-manager.tsx      layer visibility, locking, blend, opacity, and ordering
+  three-viewport.tsx     explicitly mounted Three.js viewport and bake action
+lib/studio/
+  model.ts               document, page, panel, layer, asset, and command types
+  store.ts               one Zustand store per active page
+  persistence.ts         IndexedDB documents and binary asset stores
+```
+
+Each page document contains canvas dimensions/layout, panel regions, ordered layers, binary asset references, command deltas, and a history cursor. Stroke commands keep pressure/tilt samples; image, dialogue-bubble, and panel-split commands keep only their data. Undo/redo moves the cursor and redraws the page rather than retaining full image snapshots. Local autosave is debounced and reports its status in the workspace.
+
+The state shape is `StudioWorkspaceState { activePageId, pages: Record<string, StudioDocument> }`; each `StudioDocument` contains `{ id, width, height, layout, panels, layers, assets, commands, cursor, revision }`. A page's layer entries contain kind, order (array position), visibility, lock state, opacity, and blend mode. Binary data is keyed separately in IndexedDB and referenced by its asset ID in commands.
+
+The 3D viewport is mounted only after **Edit 3D pose** is selected. It creates one Three.js WebGL renderer, disposes it and forces context loss on close/bake, supports self-contained `.glb` and `.gltf` files, a basic articulated mannequin, camera presets, cel materials/edge outlines, and key/rim lights. A baked reference is stored as a local blob and added as a locked, 30%-opacity layer. For `.gltf` files with external image/buffer references, export a self-contained `.glb` first.
+
+Exports include 2× PNG/JPG, fixed 800×1280 vertical slices, and a single-page PDF through the browser print dialog. Local binary drafts remain in IndexedDB; **Save artwork** still uploads a flattened PNG to the existing Supabase artwork bucket. The existing simple canvas remains available and retains its current save path.
+
 ## Supabase setup, step by step
 
 You need a Supabase project before sign-up, saving, or publishing can work.
