@@ -352,13 +352,15 @@ export async function createProjectInvite(projectId: string, role: string): Prom
   if (!uuidPattern.test(projectId) || !["script_only", "canvas_edit"].includes(role)) {
     return { error: "Choose a valid project and collaborator role." };
   }
+  const requestOrigin = (await headers()).get("origin");
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!configuredSiteUrl) return { error: "Invite links are unavailable until NEXT_PUBLIC_SITE_URL is configured." };
+  const inviteBaseUrl = requestOrigin || configuredSiteUrl;
+  if (!inviteBaseUrl) return { error: "Invite links are unavailable until the app domain is configured." };
   let siteUrl: URL;
   try {
-    siteUrl = new URL(configuredSiteUrl);
+    siteUrl = new URL(inviteBaseUrl);
   } catch {
-    return { error: "Invite links are unavailable because NEXT_PUBLIC_SITE_URL is invalid." };
+    return { error: "Invite links are unavailable because the app domain is invalid." };
   }
   if (siteUrl.protocol !== "http:" && siteUrl.protocol !== "https:") {
     return { error: "Invite links require an HTTP or HTTPS site URL." };
@@ -384,7 +386,7 @@ export async function createProjectInvite(projectId: string, role: string): Prom
     expires_at: expiresAt,
   });
   if (error) return { error: "Unable to create an invite link. Please try again." };
-  return { inviteUrl: new URL(`/invite/${token}`, siteUrl).toString(), expiresAt };
+  return { inviteUrl: new URL(`/invite/${token}`, siteUrl.origin).toString(), expiresAt };
 }
 
 export async function acceptProjectInvite(token: string) {
