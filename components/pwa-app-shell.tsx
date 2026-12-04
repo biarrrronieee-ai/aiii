@@ -113,6 +113,18 @@ export function PwaAppShell({ children }: { children: ReactNode }) {
           )}
         </nav>
       )}
+      <nav className="pwa-navigation-rail" aria-label="Primary navigation">
+        {destinations.map(({ label, href, icon: Icon, matches }) => {
+          const active = matches(pathname);
+          return (
+            <Link key={label} href={href} className={active ? "active" : ""} aria-current={active ? "page" : undefined} aria-label={label} title={label}>
+              <span className="pwa-rail-indicator"><Icon size={21} strokeWidth={active ? 2.2 : 1.8} /></span>
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+        <div className="pwa-rail-theme"><ThemeToggle /></div>
+      </nav>
       <div className="pwa-content">{children}</div>
       {snackbarMessage && <div className="pwa-snackbar" role="status">{snackbarMessage}</div>}
       <Link className="pwa-fab" href={studioHref}><PenTool size={18} /><span>{studioLabel}</span></Link>

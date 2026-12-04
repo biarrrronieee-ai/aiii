@@ -16,7 +16,7 @@ export function AddChapterButton({ projectId }: { projectId: string }) {
     setError("");
     let navigating = false;
     try {
-      const result = await addChapter(projectId);
+      const result = await addChapter(projectId, crypto.randomUUID(), crypto.randomUUID());
       if (result.error) {
         setError(result.error);
         return;

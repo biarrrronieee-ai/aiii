@@ -471,12 +471,15 @@ export async function deleteChapterProcessAsset(assetId: string) {
   return { imagePath: data.image_path };
 }
 
-export async function addChapter(projectId: string) {
+export async function addChapter(projectId: string, chapterId: string, pageId: string) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(projectId) || !uuid.test(chapterId) || !uuid.test(pageId)) return { error: "Invalid project or creation identifiers." };
   const supabase = await createClient();
   const { data: existing, error: listError } = await supabase.from("chapters").select("chapter_number").eq("project_id", projectId).order("chapter_number", { ascending: false }).limit(1);
   if (listError) return { error: "Unable to load chapters." };
   const chapterNumber = (existing?.[0]?.chapter_number ?? 0) + 1;
   const { data: chapter, error } = await supabase.from("chapters").insert({
+    id: chapterId,
     project_id: projectId,
     chapter_number: chapterNumber,
     title: `Chapter ${chapterNumber}`,
@@ -484,15 +487,22 @@ export async function addChapter(projectId: string) {
   }).select("id").single();
   if (error) return { error: "Unable to create chapter." };
   const { data: page, error: pageError } = await supabase.from("pages").insert({
+    id: pageId,
     chapter_id: chapter.id,
     page_number: 1,
     dialogue: "",
   }).select("id").single();
-  if (pageError) return { error: "Chapter created, but its first page could not be created." };
+  if (pageError) {
+    const { error: rollbackError } = await supabase.from("chapters").delete().eq("id", chapter.id);
+    if (rollbackError) return { error: "The chapter exists, but its first page could not be created. Refresh the project to reconcile it." };
+    return { error: "Unable to create the chapter's first page. Please try again." };
+  }
   return { ok: true, pageId: page.id as string };
 }
 
-export async function addPage(chapterId: string, projectId: string) {
+export async function addPage(chapterId: string, projectId: string, pageId: string) {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (!uuid.test(chapterId) || !uuid.test(projectId) || !uuid.test(pageId)) return { error: "Invalid project or creation identifiers." };
   const supabase = await createClient();
   const { data: chapter, error: chapterError } = await supabase.from("chapters").select("id").eq("id", chapterId).eq("project_id", projectId).maybeSingle();
   if (chapterError || !chapter) return { error: "Chapter not found or you do not have permission to edit it." };
@@ -500,6 +510,7 @@ export async function addPage(chapterId: string, projectId: string) {
   if (listError) return { error: "Unable to load pages." };
   const pageNumber = (existing?.[0]?.page_number ?? 0) + 1;
   const { data: page, error } = await supabase.from("pages").insert({
+    id: pageId,
     chapter_id: chapterId,
     page_number: pageNumber,
     dialogue: "",

@@ -13,7 +13,7 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Private chapter previews, community reporting/blocking, and community guidelines
 - Creator connection requests, private direct messages, and activity notifications
 - A no-signup local studio sandbox with debounced IndexedDB autosave for script, canvas blobs, layout, workflow tab, and draggable dialogue bubbles; workflow tabs, undo/redo, export, and sign-in prompts for cloud save or publishing; featured chapters and a vertical reader preview
-- An Android-first installable app shell with a compact top bar, four-destination bottom navigation, theme toggle, touch-sized controls, and a centered device-frame preview on larger displays
+- An installable, full-bleed adaptive PWA shell with compact bottom navigation on Android portrait, a navigation rail on tablet/landscape, and a three-pane Studio workspace on desktop; Studio chapter/page creation uses immediate optimistic rows with background server persistence
 - A dark creative workspace with Studio/Feed mode switching and a floating AI support chat for signed-in members
 - Script-only or canvas-only collaborators, private voice/video calls, scheduled chapter releases, and creator process artwork
 - In-app customer support requests with admin replies and email contact fallback

@@ -16,7 +16,7 @@ export function AddPageButton({ chapterId, projectId }: { chapterId: string; pro
     setError("");
     let navigating = false;
     try {
-      const result = await addPage(chapterId, projectId);
+      const result = await addPage(chapterId, projectId, crypto.randomUUID());
       if (result.error) {
         setError(result.error);
         return;

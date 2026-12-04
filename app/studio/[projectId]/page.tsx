@@ -5,14 +5,13 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { PageEditor } from "@/components/page-editor";
 import { PublishButton } from "@/components/publish-button";
-import { AddChapterButton } from "@/components/add-chapter-button";
-import { AddPageButton } from "@/components/add-page-button";
 import { ProjectCollaborators } from "@/components/project-collaborators";
 import { ProjectCallRoom } from "@/components/project-call-room";
 import { ScheduleReleases } from "@/components/schedule-releases";
 import { ProcessAssetManager } from "@/components/process-asset-manager";
 import { StudioSaveStatusProvider, StudioUnsavedIndicator } from "@/components/studio-save-status";
 import { StudioErrorBoundary } from "@/components/studio/studio-error-boundary";
+import { ChapterExplorer } from "@/components/studio/chapter-explorer";
 
 export const dynamic = "force-dynamic";
 
@@ -100,21 +99,17 @@ export default async function StudioPage({ params, searchParams }: Props) {
           <div className="studio-top-actions"><StudioUnsavedIndicator savedLabel={isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : "Canvas collaborator"} /><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
         </div>
         <div className="studio-workspace">
-          <aside className="chapter-sidebar" id="chapter-navigation">
-            <div className="chapter-sidebar-heading"><span className="eyebrow">Your story</span><h2>{project.title}</h2><p>{project.description || "A story in the making."}</p></div>
-            <div className="chapter-list-head"><span>CHAPTERS</span><span>{ordered.length.toString().padStart(2, "0")}</span></div>
-            <div className="chapter-list">
-              {ordered.map((chapter) => (
-                <div key={chapter.id} className={`chapter-item ${currentChapter.id === chapter.id ? "chapter-active" : ""}`}>
-                  <Link href={`/studio/${project.id}?page=${chapter.pages[0]?.id}`}><span className="chapter-number">{String(chapter.chapter_number).padStart(2, "0")}</span><span className="chapter-title">{chapter.title}<small>{chapter.pages.length} page{chapter.pages.length === 1 ? "" : "s"}</small></span><i className={`chapter-state ${chapter.status === "published" ? "chapter-state-live" : ""}`} /></Link>
-                </div>
-              ))}
-            </div>
-            {isOwner && <AddChapterButton projectId={project.id} />}
-            <div className="sidebar-tip"><span>✦</span><p>Drafts are private. Publish a chapter when you’re ready to share it.</p></div>
-          </aside>
+          <ChapterExplorer
+            projectId={project.id}
+            projectTitle={project.title}
+            projectDescription={project.description}
+            chapters={ordered}
+            activeChapterId={currentChapter.id}
+            activePageId={page.id}
+            canCreate={isOwner}
+          />
           <section className="studio-main">
-            <div className="editor-heading"><div><span className="eyebrow">{project.title} <span className="heading-slash">/</span> CHAPTER {String(currentChapter.chapter_number).padStart(2, "0")}</span><h1>{currentChapter.title}<span className="title-edit-dot">.</span></h1></div><div className="editor-page-actions">{isOwner && <AddPageButton chapterId={currentChapter.id} projectId={project.id} />}<div className="editor-page-nav"><Link aria-disabled={!previous} className={`page-nav-button ${!previous ? "disabled" : ""}`} href={previous ? `/studio/${project.id}?page=${previous.id}` : "#"}><ChevronLeft size={16} /><span>Prev</span></Link><span className="page-number">{String(currentPageIndex + 1).padStart(2, "0")} <i>/</i> {String(currentChapter.pages.length).padStart(2, "0")}</span><Link aria-disabled={!next} className={`page-nav-button ${!next ? "disabled" : ""}`} href={next ? `/studio/${project.id}?page=${next.id}` : "#"}><span>Next</span><ChevronRight size={16} /></Link></div></div></div>
+            <div className="editor-heading"><div><span className="eyebrow">{project.title} <span className="heading-slash">/</span> CHAPTER {String(currentChapter.chapter_number).padStart(2, "0")}</span><h1>{currentChapter.title}<span className="title-edit-dot">.</span></h1></div><div className="editor-page-actions"><div className="editor-page-nav"><Link aria-disabled={!previous} className={`page-nav-button ${!previous ? "disabled" : ""}`} href={previous ? `/studio/${project.id}?page=${previous.id}` : "#"} scroll={false}><ChevronLeft size={16} /><span>Prev</span></Link><span className="page-number">{String(currentPageIndex + 1).padStart(2, "0")} <i>/</i> {String(currentChapter.pages.length).padStart(2, "0")}</span><Link aria-disabled={!next} className={`page-nav-button ${!next ? "disabled" : ""}`} href={next ? `/studio/${project.id}?page=${next.id}` : "#"} scroll={false}><span>Next</span><ChevronRight size={16} /></Link></div></div></div>
             <nav className="studio-feature-nav" aria-label="Workspace features">
               <a href="#chapter-navigation">Chapters</a>
               <a href="#page-editor" className="is-active" aria-current="location">Page editor</a>

@@ -15,6 +15,13 @@ export function ThemeToggle() {
       ? root.dataset.theme
       : root.classList.contains("dark") ? "dark" : "light";
     setTheme(currentTheme);
+    const handleThemeChange = (event: Event) => {
+      if (event instanceof CustomEvent && (event.detail === "light" || event.detail === "dark")) {
+        setTheme(event.detail);
+      }
+    };
+    window.addEventListener("mangamanhwa:theme-change", handleThemeChange);
+    return () => window.removeEventListener("mangamanhwa:theme-change", handleThemeChange);
   }, []);
 
   function toggleTheme() {
@@ -22,6 +29,7 @@ export function ThemeToggle() {
     const root = document.documentElement;
     root.dataset.theme = nextTheme;
     root.classList.toggle("dark", nextTheme === "dark");
+    window.dispatchEvent(new CustomEvent("mangamanhwa:theme-change", { detail: nextTheme }));
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
       "content",
       nextTheme === "dark" ? "#0D0F12" : "#FAF8F5",
