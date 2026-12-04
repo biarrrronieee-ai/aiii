@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
-import type { BufferGeometry, Group, PerspectiveCamera, Scene, WebGLRenderer } from "three";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
+import type { BufferGeometry, Color, Group, Material, Object3D, PerspectiveCamera, Scene, Texture, WebGLRenderer } from "three";
 import { Camera as CameraIcon, Cuboid, Lightbulb, Rotate3D, X } from "lucide-react";
 
 type Props = {
@@ -11,6 +11,20 @@ type Props = {
 };
 
 type Preset = "dramatic" | "fisheye" | "isometric";
+
+function disposeObjectResources(object: Object3D) {
+  const geometry: unknown = Reflect.get(object, "geometry");
+  disposeResource(geometry);
+  const material: unknown = Reflect.get(object, "material");
+  if (Array.isArray(material)) material.forEach(disposeResource);
+  else disposeResource(material);
+}
+
+function disposeResource(resource: unknown) {
+  if (typeof resource !== "object" || resource === null) return;
+  const dispose = Reflect.get(resource, "dispose");
+  if (typeof dispose === "function") dispose.call(resource);
+}
 
 export function ThreeViewport({ onBake, onImportAsset, onClose }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -146,17 +160,7 @@ export function ThreeViewport({ onBake, onImportAsset, onClose }: Props) {
         currentRenderer.forceContextLoss();
         currentRenderer.domElement.remove();
       }
-      scene?.traverse((object) => {
-        if ("geometry" in object) {
-          const geometry = object.geometry;
-          if (geometry && typeof geometry === "object" && "dispose" in geometry && typeof geometry.dispose === "function") geometry.dispose();
-        }
-        if ("material" in object) {
-          const material = object.material;
-          if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
-          else if (material && "dispose" in material && typeof material.dispose === "function") material.dispose();
-        }
-      });
+      scene?.traverse(disposeObjectResources);
       rendererRef.current = null;
       sceneRef.current = null;
       cameraRef.current = null;
@@ -244,17 +248,7 @@ export function ThreeViewport({ onBake, onImportAsset, onClose }: Props) {
       if (!world) return;
       for (const child of [...world.children]) {
         world.remove(child);
-        child.traverse((object) => {
-          if ("geometry" in object) {
-            const geometry = object.geometry;
-            if (geometry && typeof geometry === "object" && "dispose" in geometry && typeof geometry.dispose === "function") geometry.dispose();
-          }
-          if ("material" in object) {
-            const material = object.material;
-            if (Array.isArray(material)) material.forEach((entry) => entry.dispose());
-            else if (material && "dispose" in material && typeof material.dispose === "function") material.dispose();
-          }
-        });
+        child.traverse(disposeObjectResources);
       }
       const bounds = new THREE.Box3().setFromObject(gltf.scene);
       const size = bounds.getSize(new THREE.Vector3());
@@ -266,12 +260,15 @@ export function ThreeViewport({ onBake, onImportAsset, onClose }: Props) {
         if (!object.isObject3D || !("isMesh" in object) || !object.isMesh) return;
         const mesh = object as import("three").Mesh;
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        const toonMaterials = materials.map((material) => new THREE.MeshToonMaterial({
-          color: "color" in material ? material.color : new THREE.Color("#d9d9d9"),
-          map: "map" in material ? material.map : null,
-          transparent: material.transparent,
-          opacity: material.opacity,
-        }));
+        const toonMaterials = materials.map((material) => {
+          const source = material as Material & { color?: Color; map?: Texture | null };
+          return new THREE.MeshToonMaterial({
+            color: source.color ?? new THREE.Color("#d9d9d9"),
+            map: source.map ?? null,
+            transparent: source.transparent,
+            opacity: source.opacity,
+          });
+        });
         mesh.material = Array.isArray(mesh.material) ? toonMaterials : toonMaterials[0];
         const silhouette = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: "#111318", side: THREE.BackSide }));
         silhouette.scale.setScalar(1.025);
