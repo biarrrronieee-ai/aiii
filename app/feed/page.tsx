@@ -112,7 +112,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
             slug: item.project.slug,
             name: creatorNames.get(item.project.owner_id) || "Creator",
             chapter: item.latestChapter,
-          }] as const))).values()].slice(0, 8).map((creator) => (
+          }] as const)).values()].slice(0, 8).map((creator) => (
             <Link className="feed-story" href={creator.chapter ? `/read/${creator.slug}/${creator.chapter.chapter_number}` : `/creators/${creator.id}`} key={creator.id}>
               <span className="feed-story-avatar">{creator.name.slice(0, 1).toUpperCase()}</span>
               <span>{creator.name}</span>
