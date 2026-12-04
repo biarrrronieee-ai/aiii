@@ -36,7 +36,7 @@ function readLegacyDraftWhenIdle(): Promise<string | null> {
         reject(error);
       }
     };
-    if ("requestIdleCallback" in window) {
+    if (typeof window.requestIdleCallback === "function") {
       window.requestIdleCallback(read, { timeout: 2000 });
     } else {
       window.setTimeout(read, 0);
