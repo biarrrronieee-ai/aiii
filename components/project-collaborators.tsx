@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Copy, Link2, Loader2, Trash2, UserPlus } from "lucide-react";
-import { createProjectInvite, removeProjectCollaborator } from "@/app/actions";
+import { createCollabRoomInvite, createProjectInvite, removeProjectCollaborator } from "@/app/actions";
 
 type Collaborator = { user_id: string; display_name: string; role: "script_only" | "canvas_edit" };
+type InviteRole = "script_only" | "canvas_edit" | "artist" | "viewer";
 
 export function ProjectCollaborators({ projectId, collaborators }: { projectId: string; collaborators: Collaborator[] }) {
-  const [role, setRole] = useState<"script_only" | "canvas_edit">("script_only");
+  const [role, setRole] = useState<InviteRole>("artist");
   const [inviteUrl, setInviteUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [removingId, setRemovingId] = useState("");
@@ -18,7 +19,9 @@ export function ProjectCollaborators({ projectId, collaborators }: { projectId: 
     setBusy(true);
     setError("");
     setCopied(false);
-    const result = await createProjectInvite(projectId, role);
+    const result = role === "script_only" || role === "canvas_edit"
+      ? await createProjectInvite(projectId, role)
+      : await createCollabRoomInvite(projectId, role);
     if ("error" in result) {
       setError(result.error);
       setBusy(false);
@@ -54,19 +57,21 @@ export function ProjectCollaborators({ projectId, collaborators }: { projectId: 
     <section className="collaborator-panel" aria-labelledby="collaborator-heading">
       <div className="collaborator-panel-heading">
         <span className="collaborator-icon"><UserPlus size={16} /></span>
-        <div><h2 id="collaborator-heading">Collaborators</h2><p>Invite a writer or artist to this project.</p></div>
+        <div><h2 id="collaborator-heading">Collaborators</h2><p>Invite a writer, artist, or viewer to this project.</p></div>
       </div>
       <label className="collaborator-role-field">
         <span>Permission</span>
         <select value={role} onChange={(event) => setRole(event.target.value as typeof role)}>
           <option value="script_only">Script only · write and dialogue</option>
           <option value="canvas_edit">Canvas edit · artwork only</option>
+          <option value="artist">Artist · live canvas editing</option>
+          <option value="viewer">Viewer · view only</option>
         </select>
       </label>
       <button type="button" className="button button-quiet collaborator-create" onClick={() => void createInvite()} disabled={busy}>
         {busy ? <Loader2 className="spin" size={14} /> : <Link2 size={14} />} Create invite link
       </button>
-      <p className="collaborator-note">Each link works once and expires in 7 days.</p>
+      <p className="collaborator-note">{role === "script_only" || role === "canvas_edit" ? "This one-time link expires in 7 days." : "This room link can be shared until its 7-day expiration."}</p>
       {inviteUrl && <div className="collaborator-invite-link"><input aria-label="New invite link" readOnly value={inviteUrl} /><button type="button" onClick={() => void copyInvite()} aria-label="Copy invite link"><Copy size={14} /></button><small>{copied ? "Copied" : "Share this link privately"}</small></div>}
       {collaborators.length > 0 && (
         <ul className="collaborator-list">

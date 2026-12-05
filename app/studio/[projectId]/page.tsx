@@ -31,10 +31,14 @@ export default async function StudioPage({ params, searchParams }: Props) {
   const { data: collaborator, error: collaboratorError } = isOwner
     ? { data: null, error: null }
     : await supabase.from("project_collaborators").select("role").eq("project_id", project.id).eq("user_id", user.id).maybeSingle();
-  if (collaboratorError || (!isOwner && !collaborator)) notFound();
-  const access = isOwner ? "owner" : collaborator?.role;
+  if (collaboratorError) notFound();
+  const { data: roomRole, error: roomRoleError } = !isOwner && !collaborator
+    ? await supabase.rpc("project_access", { target_project_id: project.id })
+    : { data: null, error: null };
+  if (roomRoleError || (!isOwner && !collaborator && !["artist", "viewer"].includes(roomRole ?? ""))) notFound();
+  const access = isOwner ? "owner" : collaborator?.role ?? roomRole;
   const canEditScript = access === "owner" || access === "script_only";
-  const canEditCanvas = access === "owner" || access === "canvas_edit";
+  const canEditCanvas = access === "owner" || access === "canvas_edit" || access === "artist";
   const metadataDisplayName = user.user_metadata.display_name;
   const displayName = typeof metadataDisplayName === "string" && metadataDisplayName.trim()
     ? metadataDisplayName.trim()
@@ -97,7 +101,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
       <main className="studio-page">
         <div className="studio-topbar">
           <div className="studio-breadcrumb"><Link href="/dashboard" aria-label="Back to projects"><ChevronLeft size={17} /></Link><span className="breadcrumb-divider">/</span><span className="breadcrumb-project">{project.title}</span><span className="breadcrumb-divider">/</span><span>{currentChapter.title}</span></div>
-          <div className="studio-top-actions"><StudioUnsavedIndicator savedLabel={isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : "Canvas collaborator"} /><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
+          <div className="studio-top-actions"><StudioUnsavedIndicator savedLabel={isOwner ? "Your work is private" : access === "script_only" ? "Script collaborator" : access === "viewer" ? "View only" : "Canvas collaborator"} /><Link href="/dashboard" className="button button-quiet button-small"><PanelLeftClose size={14} /> Exit editor</Link></div>
         </div>
         <div className="studio-workspace">
           <ChapterExplorer
@@ -123,7 +127,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
               <a href="#publish-controls">Preview &amp; publish</a>
             </nav>
             <div className="studio-feature-anchor" id="page-editor">
-              <StudioErrorBoundary label="page editor"><PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} /></StudioErrorBoundary>
+              <StudioErrorBoundary label="page editor"><PageEditor key={page.id} pageId={page.id} projectId={project.id} userId={user.id} displayName={displayName} initialScript={scriptByPage.get(page.id) ?? ""} initialDialogue={dialogueByPage.get(page.id) ?? ""} imageUrl={artworkUrl} canEditScript={canEditScript} canEditCanvas={canEditCanvas} /></StudioErrorBoundary>
             </div>
             <StudioTimeline key={currentChapter.id} projectId={project.id} chapters={ordered} activeChapterId={currentChapter.id} activePageId={page.id} canCreate={isOwner} />
             <div className="studio-feature-anchor" id="call-room">

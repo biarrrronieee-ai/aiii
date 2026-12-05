@@ -11,6 +11,7 @@ type Props = {
   pageId: string;
   projectId: string;
   userId: string;
+  displayName: string;
   initialScript: string;
   initialDialogue: string;
   imageUrl: string | null;
@@ -52,7 +53,7 @@ function drawSpeechBubble(context: CanvasRenderingContext2D, text: string, x: nu
   lines.forEach((value, index) => context.fillText(value, left + padding, top + padding + 18 + index * 26));
 }
 
-export function PageEditor({ pageId, projectId, userId, initialScript, initialDialogue, imageUrl, canEditScript, canEditCanvas }: Props) {
+export function PageEditor({ pageId, projectId, userId, displayName, initialScript, initialDialogue, imageUrl, canEditScript, canEditCanvas }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const points = useRef<{ x: number; y: number } | null>(null);
@@ -345,6 +346,9 @@ export function PageEditor({ pageId, projectId, userId, initialScript, initialDi
       </section>
       {layeredWorkspaceOpen && <CanvasWorkspace
         pageId={pageId}
+        projectId={projectId}
+        userId={userId}
+        displayName={displayName}
         initialImageUrl={imageUrl}
         dialogueText={dialogue}
         editable={canEditCanvas}

@@ -7,6 +7,7 @@ A creator workspace for drafting manga/manhwa projects, sketching page artwork, 
 - Email/password sign-up, login, email confirmation, and password recovery
 - Private creator dashboard with projects, chapters, page scripts, dialogue, and artwork
 - Canvas drawing tools, image import, undo/redo, and artwork storage
+- Full-screen Android canvas with pen pressure, palm rejection, two-finger pan/zoom/rotation, multi-touch undo/redo, thumb-sized controls, slide-up sheets, and per-user live strokes/cursors
 - Chapter publishing and a public, mobile-friendly reader
 - Public creator feed with likes and comments
 - Reader bookmarks, automatic reading progress, creator profiles, and creator/story search
@@ -45,13 +46,13 @@ lib/studio/
   persistence.ts         IndexedDB documents and binary asset stores
 ```
 
-Each page document contains canvas dimensions/layout, panel regions, ordered layers, binary asset references, command deltas, and a history cursor. Stroke commands keep pressure/tilt samples; image, dialogue-bubble, and panel-split commands keep only their data. Undo/redo moves the cursor and redraws the page rather than retaining full image snapshots. Local autosave is debounced and reports its status in the workspace.
+Each page document contains canvas dimensions/layout, panel regions, ordered layers, binary asset references, command deltas, and a history cursor. Stroke commands keep pressure/tilt samples; image, dialogue-bubble, and panel-split commands keep only their data. The mobile workspace uses per-user undo markers so collaborators' strokes are not removed by another artist's undo. Local drafts are autosaved to IndexedDB, and signed-in page snapshots/layer metadata sync through Supabase.
 
 The state shape is `StudioWorkspaceState { activePageId, pages: Record<string, StudioDocument> }`; each `StudioDocument` contains `{ id, width, height, layout, panels, layers, assets, commands, cursor, revision }`. A page's layer entries contain kind, order (array position), visibility, lock state, opacity, and blend mode. Binary data is keyed separately in IndexedDB and referenced by its asset ID in commands.
 
 The 3D viewport is mounted only after **Edit 3D pose** is selected. It creates one Three.js WebGL renderer, disposes it and forces context loss on close/bake, supports self-contained `.glb` and `.gltf` files, a basic articulated mannequin, camera presets, cel materials/edge outlines, and key/rim lights. A baked reference is stored as a local blob and added as a locked, 30%-opacity layer. For `.gltf` files with external image/buffer references, export a self-contained `.glb` first.
 
-Exports include 2× PNG/JPG, fixed 800×1280 vertical slices, and a single-page PDF through the browser print dialog. Local binary drafts remain in IndexedDB; **Save artwork** still uploads a flattened PNG to the existing Supabase artwork bucket. The existing simple canvas remains available and retains its current save path.
+Exports include 2× PNG/JPG, fixed 800×1280 vertical slices, and a single-page PDF through the browser print dialog. Local binary drafts remain in IndexedDB; **Save artwork** still uploads a flattened PNG to the existing Supabase artwork bucket. The editor's simple canvas remains available alongside the layered workspace.
 
 ## Supabase setup, step by step
 
@@ -77,7 +78,8 @@ You need a Supabase project before sign-up, saving, or publishing can work.
    - [`supabase/migrations/20261129040000_customer_support.sql`](./supabase/migrations/20261129040000_customer_support.sql) adds private support requests and row-level security for members and admins.
    - [`supabase/migrations/20261203000000_creator_workflows.sql`](./supabase/migrations/20261203000000_creator_workflows.sql) adds project collaborators and one-time invite links, weekly release scheduling, and chapter process artwork. Run it after all previous migrations.
    - [`supabase/migrations/20261203010000_collaborative_voice_video.sql`](./supabase/migrations/20261203010000_collaborative_voice_video.sql) adds private call signaling and protects script dialogue from canvas-only collaborators. Run it after the creator workflows migration.
-   After applying both migrations, open **Realtime → Settings** and disable **Allow public access**. Voice/video calls use private channels and require localhost or HTTPS plus microphone/camera permission.
+   - [`supabase/migrations/20261205000000_canvas_collaboration.sql`](./supabase/migrations/20261205000000_canvas_collaboration.sql) adds collaborative canvas snapshots/layers, role-based share rooms, and private realtime authorization. Run it after the voice/video migration.
+   After applying the migrations, open **Realtime → Settings** and disable **Allow public access**. Voice/video calls and canvas collaboration use private channels; calls require localhost or HTTPS plus microphone/camera permission.
 5. **Allow local sign-in and email links.** Open **Authentication → URL Configuration**:
    - Set **Site URL** to `http://localhost:3000`.
    - Add `http://localhost:3000/auth/callback` to **Redirect URLs** (or the redirect allow list), then save.
@@ -137,4 +139,4 @@ Supabase Auth applies its configured authentication rate limits. Publishing is a
 
 ## Current MVP boundaries
 
-The drawing canvas supports a single raster layer per page and imports images onto that canvas; it is not a full illustration suite. The no-signup sandbox keeps its local script, canvas, layout, workflow tab, and dialogue bubbles on this device in IndexedDB. It does not upload or publish sandbox work; the cloud-save and publish actions direct creators to sign in or create an account. Calls are unrecorded peer-to-peer media; the other participant may see your network address, and networks that block direct WebRTC connections may need a TURN relay. Scheduled publishing requires the Supabase migration, Vercel cron support, `CRON_SECRET`, and a server-only service-role key. Comments, payments, analytics, and custom domains are not included. The app requires a configured Supabase project for account and creator routes.
+The lightweight page editor canvas remains a single raster layer; the separate layered workspace provides multiple offscreen layers, manga panel and bubble tools, and mobile-first drawing controls. The no-signup sandbox keeps its local script, canvas, layout, workflow tab, and dialogue bubbles on this device in IndexedDB. It does not upload or publish sandbox work; the cloud-save and publish actions direct creators to sign in or create an account. Calls are unrecorded peer-to-peer media; the other participant may see your network address, and networks that block direct WebRTC connections may need a TURN relay. Scheduled publishing requires the Supabase migration, Vercel cron support, `CRON_SECRET`, and a server-only service-role key. Comments, payments, analytics, and custom domains are not included. The app requires a configured Supabase project for account and creator routes.

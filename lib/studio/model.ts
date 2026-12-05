@@ -1,5 +1,5 @@
 export type LayerKind = "raster" | "ink" | "tone" | "text" | "reference";
-export type BlendMode = "normal" | "multiply" | "overlay";
+export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
 
 export type Layer = {
   id: string;
@@ -9,6 +9,8 @@ export type Layer = {
   locked: boolean;
   opacity: number;
   blendMode: BlendMode;
+  alphaLocked?: boolean;
+  clipped?: boolean;
 };
 
 export type StrokePoint = {
@@ -21,17 +23,26 @@ export type StrokePoint = {
 
 export type StrokeCommand = {
   type: "stroke";
+  id?: string;
+  ownerId?: string;
+  undone?: boolean;
   layerId: string;
   color: string;
   size: number;
   erase: boolean;
+  preset?: "g-pen" | "maru-pen" | "sketch-pencil" | "hard-eraser" | "soft-eraser";
+  opacity?: number;
   points: StrokePoint[];
 };
 
 export type BubbleCommand = {
   type: "bubble";
+  id?: string;
+  ownerId?: string;
+  undone?: boolean;
   layerId: string;
   text: string;
+  shape?: "oval" | "thought" | "shout";
   x: number;
   y: number;
   tailX: number;
@@ -40,6 +51,9 @@ export type BubbleCommand = {
 
 export type ImageCommand = {
   type: "image";
+  id?: string;
+  ownerId?: string;
+  undone?: boolean;
   layerId: string;
   assetId: string;
   x: number;
@@ -58,10 +72,14 @@ export type PanelRegion = {
 
 export type PanelSplitCommand = {
   type: "panel-split";
+  id?: string;
+  ownerId?: string;
+  undone?: boolean;
   layerId: "panels";
   panelId: string;
   axis: "vertical" | "horizontal";
   coordinate: number;
+  gutter?: number;
 };
 
 export type CanvasCommand = StrokeCommand | BubbleCommand | ImageCommand | PanelSplitCommand;
@@ -97,9 +115,9 @@ export function createStudioDocument(id: string): StudioDocument {
   return {
     id,
     width: 760,
-    height: 1040,
+    height: 1076,
     layout: "page-rtl",
-    panels: [{ id: "panel-0", x: 18, y: 18, width: 724, height: 1004 }],
+    panels: [{ id: "panel-0", x: 18, y: 18, width: 724, height: 1040 }],
     layers: DEFAULT_LAYERS.map((layer) => ({ ...layer })),
     assets: [],
     commands: [],

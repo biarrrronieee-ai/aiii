@@ -389,6 +389,38 @@ export async function createProjectInvite(projectId: string, role: string): Prom
   return { inviteUrl: new URL(`/invite/${token}`, siteUrl.origin).toString(), expiresAt };
 }
 
+export async function createCollabRoomInvite(projectId: string, role: string): Promise<
+  { error: string } | { inviteUrl: string; expiresAt: string }
+> {
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidPattern.test(projectId) || !["artist", "viewer"].includes(role)) {
+    return { error: "Choose a valid project and collaboration role." };
+  }
+  const origin = (await headers()).get("origin") || process.env.NEXT_PUBLIC_SITE_URL;
+  if (!origin) return { error: "Invite links are unavailable until the app domain is configured." };
+  let siteUrl: URL;
+  try {
+    siteUrl = new URL(origin);
+  } catch {
+    return { error: "Invite links are unavailable because the app domain is invalid." };
+  }
+  if (siteUrl.protocol !== "http:" && siteUrl.protocol !== "https:") {
+    return { error: "Invite links require an HTTP or HTTPS site URL." };
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again to invite a collaborator." };
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase.from("collab_rooms").insert({
+    project_id: projectId,
+    invite_role: role,
+    created_by: user.id,
+    expires_at: expiresAt,
+  }).select("share_code").maybeSingle();
+  if (error || !data?.share_code) return { error: "Unable to create a collaboration invite. Please try again." };
+  return { inviteUrl: new URL(`/invite/${data.share_code}`, siteUrl.origin).toString(), expiresAt };
+}
+
 export async function acceptProjectInvite(token: string) {
   if (token.length < 32 || token.length > 128 || !/^[A-Za-z0-9_-]+$/.test(token)) {
     return { error: "This invite link is invalid or expired." };
@@ -397,12 +429,14 @@ export async function acceptProjectInvite(token: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Sign in to accept this invite." };
   const { data, error } = await supabase.rpc("accept_project_invite", { invite_token: token });
-  if (error || typeof data !== "string") {
+  if (!error && typeof data === "string") return { projectId: data };
+  const { data: roomProjectId, error: roomError } = await supabase.rpc("accept_collab_room_invite", { invite_code: token });
+  if (roomError || typeof roomProjectId !== "string") {
     return { error: error?.message.includes("cannot be accepted")
       ? "This invite cannot be accepted by your account."
       : "This invite link is invalid, expired, or already used." };
   }
-  return { projectId: data };
+  return { projectId: roomProjectId };
 }
 
 export async function removeProjectCollaborator(projectId: string, userId: string) {
